@@ -13,16 +13,24 @@ is safe to point real users at.
 
 ---
 
-## Stage 0 — Stop the bleeding (½ day) · DO THIS FIRST
+## Stage 0 — Stop the bleeding (½ day) · ✅ DONE 2026-09-19
 
-The project has **zero commits and no remote**. A disk failure loses all of it.
+The project had **zero commits and no remote**.
 
-- [ ] `git init` is already done, but there are no commits. Make the first one.
-- [ ] Confirm `.gitignore` excludes `backend/.env`, `frontend/.env.local`, `backend/uploads/`,
-      `node_modules/`. **Verify before the first commit** — a secret in the first commit
-      lives in history forever.
-- [ ] Create a **private** remote and push.
-- [ ] Protect `main`: require CI to pass before merge.
+> **Trap found during execution:** the enclosing git repo was `/Users/steadymanny`
+> (the home directory), not the project. `git add -A` from inside `ai-concierge`
+> would have staged `.ssh/`, `.claude.json` and `Library/` into a new repo.
+> The project now has its own repo at `ai-concierge/.git`. If you ever run git
+> commands here, confirm `git rev-parse --show-toplevel` points at the project.
+
+- [x] Separate repo initialised at the project root.
+- [x] `.gitignore` verified before staging; added `backend/uploads/` (6 uploaded files
+      were exposed) and `*.local.txt`.
+- [x] Initial commit — 191 files, no `.env`, no uploads, no `node_modules`.
+- [x] Private remote pushed: `github.com/manny2341/ai-concierge`.
+- [ ] **Protect `main` — BLOCKED.** Branch protection on private repos needs GitHub Pro
+      (API returns 403). Either upgrade, make the repo public (do not — it is proprietary),
+      or rely on discipline until then.
 
 ```bash
 git check-ignore -v backend/.env frontend/.env.local   # must print a match for each
@@ -34,7 +42,7 @@ gh repo create ai-concierge --private --source=. --push
 
 ---
 
-## Stage 1 — Hard blockers (1 day)
+## Stage 1 — Hard blockers (1 day) · ✅ DONE 2026-09-19
 
 ### 1.1 Auth fails open in production — fix before any deploy
 
@@ -51,21 +59,26 @@ There is **no startup guard**. Deploy with `ENVIRONMENT=production` and a missin
 pushed, that secret is public. Anyone could forge a token for any tenant and read every
 guest's PII.
 
-- [ ] Add a fail-fast validator in `config.py`: if `environment == "production"`, then
-      `supabase_jwks_url` must be non-empty **and** `dev_jwt_secret` must differ from the
-      default, or raise at import time.
-- [ ] Make the dev-token login/signup endpoints return 404 when not in dev-auth mode.
-- [ ] Add a test asserting that a production-like settings object with no JWKS URL raises.
+- [x] `_reject_insecure_production` validator added to `config.py`. In production it
+      refuses to construct `Settings` when `SUPABASE_JWKS_URL` is empty, when
+      `DEV_JWT_SECRET` is still the public default, or when `DEBUG` is true.
+      Non-production environments keep the dev fallback untouched.
+- [x] Dev-token endpoints — **already guarded**. `_dev_mode_only()` in
+      `endpoints/auth.py` already blocked `/signup` and `/login` in Supabase mode.
+      It returns 400 rather than 404; functionally equivalent refusal, left as-is.
+- [x] `tests/test_prod_guard.py` — 7 tests covering each refusal, the correctly
+      configured case, and all three non-production environments.
 
 **Gate:** a test proves the app refuses to start in production without Supabase configured.
 
 ### 1.2 Secrets that can never be rotated casually
 
-- [ ] `KEK_BASE64` (32 bytes, base64) encrypts guest PII. **Generate once, store in a
-      password manager, and never change it after the first production write** — rotating it
-      without a re-encryption migration makes every existing guest record undecryptable.
-- [ ] Generate a fresh `dev_jwt_secret` value even though Supabase supersedes it.
-- [ ] Confirm no secret is committed: `git log -p | grep -iE "sk-|api_key|secret"` returns nothing meaningful.
+- [x] `KEK_BASE64` and `DEV_JWT_SECRET` generated into `SECRETS-TO-VAULT.local.txt`
+      (gitignored). **Action for you: move both to a password manager and delete that
+      file.** Never rotate the KEK after the first production write without a
+      re-encryption migration — it makes existing guest records undecryptable.
+- [x] History scanned for live credentials — clean. The only `sk-ant-...` in the tree
+      is the illustrative placeholder in `deployment.md`.
 
 ```bash
 python -c "import secrets,base64; print(base64.b64encode(secrets.token_bytes(32)).decode())"

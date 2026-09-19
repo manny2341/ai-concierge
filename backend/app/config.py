@@ -1,8 +1,13 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn, RedisDsn
+from pydantic import Field, PostgresDsn, RedisDsn, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Sentinel default for DEV_JWT_SECRET. Deploying with this value in production is
+# refused by _reject_insecure_production below — it is public in the source tree,
+# so any token signed with it could be forged by anyone.
+DEV_JWT_SECRET_DEFAULT = "dev-only-secret-please-change-me-32-bytes-min"
 
 
 class Settings(BaseSettings):
@@ -45,7 +50,7 @@ class Settings(BaseSettings):
     # local-only fallback so we don't need to provision Supabase before Phase 4.
     supabase_jwks_url: str = ""
     supabase_jwt_audience: str = "authenticated"
-    dev_jwt_secret: str = "dev-only-secret-please-change-me-32-bytes-min"
+    dev_jwt_secret: str = DEV_JWT_SECRET_DEFAULT
     dev_jwt_ttl_minutes: int = 60 * 24  # 24h in dev
 
     r2_endpoint: str = ""
@@ -58,6 +63,33 @@ class Settings(BaseSettings):
     # Email
     resend_api_key: str = ""
     email_from: str = "AI Concierge <concierge@example.com>"
+
+    @model_validator(mode="after")
+    def _reject_insecure_production(self) -> "Settings":
+        """Refuse to boot a production instance that would fall back to dev auth.
+
+        ``auth/jwt.py`` selects its verification mode from ``supabase_jwks_url``: when it
+        is empty the backend verifies HS256 tokens with ``dev_jwt_secret`` instead. That
+        fallback is correct locally and in CI, but in production it means anyone who can
+        read this repository can mint a valid token for any tenant. Fail at import time
+        rather than serve traffic in that state.
+        """
+        if self.environment != "production":
+            return self
+
+        problems: list[str] = []
+        if not self.supabase_jwks_url:
+            problems.append(
+                "SUPABASE_JWKS_URL is empty — the backend would fall back to dev HS256 auth"
+            )
+        if self.dev_jwt_secret == DEV_JWT_SECRET_DEFAULT:
+            problems.append("DEV_JWT_SECRET is still the public default value")
+        if self.debug:
+            problems.append("DEBUG is true")
+
+        if problems:
+            raise ValueError("refusing to start in production: " + "; ".join(problems))
+        return self
 
 
 @lru_cache

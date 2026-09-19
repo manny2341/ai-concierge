@@ -61,3 +61,6 @@ backend/alembic.local.ini
 
 # ─── Runtime upload storage (local dev only; prod uses R2) ───
 backend/uploads/
+
+# ─── Locally generated secrets awaiting transfer to a password manager ───
+*.local.txt
