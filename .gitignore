@@ -1,0 +1,63 @@
+# ─── Environment / secrets ───────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.jks
+
+# ─── Python (backend) ────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+dist/
+build/
+
+# ─── Node / Next.js (frontend) ───────────────────────────────
+node_modules/
+.next/
+.turbo/
+out/
+.vercel/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# ─── Testing ─────────────────────────────────────────────────
+coverage/
+playwright-report/
+test-results/
+
+# ─── OS / editor ─────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# ─── Local data ──────────────────────────────────────────────
+*.sqlite
+*.sqlite3
+*.db
+tmp/
+logs/
+*.log
+
+# ─── Alembic (keep versions/, ignore local overrides) ────────
+backend/alembic.local.ini
+
+# ─── Runtime upload storage (local dev only; prod uses R2) ───
+backend/uploads/

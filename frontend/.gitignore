@@ -1,0 +1,14 @@
+node_modules
+.next
+.turbo
+.vercel
+out
+build
+coverage
+playwright-report
+test-results
+.env
+.env.local
+.env.*.local
+!.env.example
+next-env.d.ts

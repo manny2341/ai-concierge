@@ -1,0 +1,33 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { AuthCard, ErrorBanner, Field, SubmitButton } from "@/components/forms/AuthCard";
+import type { ActionState } from "@/lib/actions";
+
+export function LoginForm({
+  action,
+}: {
+  action: (state: ActionState, form: FormData) => Promise<ActionState>;
+}) {
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(action, null);
+
+  return (
+    <AuthCard
+      title="Log in"
+      subtitle="Welcome back to your AI concierge dashboard."
+      footer={
+        <>
+          Don&apos;t have an account? <Link href="/signup" className="underline">Sign up</Link>
+        </>
+      }
+    >
+      <form action={formAction} className="space-y-4">
+        <ErrorBanner message={state?.error} />
+        <Field label="Email" name="email" type="email" autoComplete="email" />
+        <Field label="Password" name="password" type="password" autoComplete="current-password" />
+        <SubmitButton pending={pending}>Log in</SubmitButton>
+      </form>
+    </AuthCard>
+  );
+}
