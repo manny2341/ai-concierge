@@ -48,7 +48,10 @@ class TurnResult:
 
 
 async def _set_tenant(session: AsyncSession, tenant_id: UUID) -> None:
-    await session.execute(text(f"SET LOCAL app.current_tenant_id = '{tenant_id}'"))
+    await session.execute(
+        text("SELECT set_config('app.current_tenant_id', :setting_value, true)"),
+        {"setting_value": str(tenant_id)},
+    )
 
 
 async def _load_conversation(session: AsyncSession, conversation_id: UUID) -> dict[str, Any] | None:
@@ -318,7 +321,10 @@ async def resolve_session(session_token: str) -> tuple[UUID, UUID] | None:
     single-row SELECT before we know which tenant to scope to.
     """
     async with AsyncSessionLocal() as session:
-        await session.execute(text(f"SET LOCAL app.chat_session_token = '{session_token}'"))
+        await session.execute(
+            text("SELECT set_config('app.chat_session_token', :setting_value, true)"),
+            {"setting_value": str(session_token)},
+        )
         row = (
             (
                 await session.execute(

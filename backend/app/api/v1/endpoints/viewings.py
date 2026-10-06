@@ -111,7 +111,10 @@ async def create_viewing_from_chat(
 
     # Return the row.
     async with AsyncSessionLocal() as session:
-        await session.execute(text(f"SET LOCAL app.current_tenant_id = '{tenant_id}'"))
+        await session.execute(
+            text("SELECT set_config('app.current_tenant_id', :setting_value, true)"),
+            {"setting_value": str(tenant_id)},
+        )
         row = (
             (
                 await session.execute(
@@ -218,7 +221,10 @@ async def update_viewing(
 
     # Re-fetch to include property_id and joined room/property fields.
     async with AsyncSessionLocal() as session:
-        await session.execute(text(f"SET LOCAL app.current_tenant_id = '{ctx.tenant_id}'"))
+        await session.execute(
+            text("SELECT set_config('app.current_tenant_id', :setting_value, true)"),
+            {"setting_value": str(ctx.tenant_id)},
+        )
         row = (
             (
                 await session.execute(

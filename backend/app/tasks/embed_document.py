@@ -29,7 +29,10 @@ from app.worker import celery_app
 
 
 async def _set_tenant(session: AsyncSession, tenant_id: str) -> None:
-    await session.execute(text(f"SET LOCAL app.current_tenant_id = '{tenant_id}'"))
+    await session.execute(
+        text("SELECT set_config('app.current_tenant_id', :setting_value, true)"),
+        {"setting_value": str(tenant_id)},
+    )
 
 
 async def _fetch_document(session: AsyncSession, document_id: UUID) -> dict[str, Any] | None:

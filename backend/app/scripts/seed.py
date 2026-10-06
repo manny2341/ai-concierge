@@ -80,7 +80,10 @@ async def _bypass_rls(session: AsyncSession) -> None:
 
 
 async def _set_tenant(session: AsyncSession, tenant_id: UUID) -> None:
-    await session.execute(text(f"SET LOCAL app.current_tenant_id = '{tenant_id}'"))
+    await session.execute(
+        text("SELECT set_config('app.current_tenant_id', :setting_value, true)"),
+        {"setting_value": str(tenant_id)},
+    )
 
 
 async def _clear_tenant(session: AsyncSession) -> None:

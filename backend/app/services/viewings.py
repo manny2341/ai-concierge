@@ -29,7 +29,10 @@ from app.services.ics import build_viewing_ics
 
 
 async def _set_tenant(session: AsyncSession, tenant_id: UUID | str) -> None:
-    await session.execute(text(f"SET LOCAL app.current_tenant_id = '{tenant_id}'"))
+    await session.execute(
+        text("SELECT set_config('app.current_tenant_id', :setting_value, true)"),
+        {"setting_value": str(tenant_id)},
+    )
 
 
 def _email_hash(email: str, tenant_id: UUID | str) -> bytes:

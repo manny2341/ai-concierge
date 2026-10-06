@@ -124,7 +124,10 @@ async def get_db_tenant_scoped(
     """Session where RLS is scoped to the caller's tenant. Use this for any query
     against a tenant-scoped table so RLS enforcement is automatic."""
     async with AsyncSessionLocal() as session:
-        await session.execute(text(f"SET LOCAL app.current_tenant_id = '{ctx.tenant_id}'"))
+        await session.execute(
+            text("SELECT set_config('app.current_tenant_id', :setting_value, true)"),
+            {"setting_value": str(ctx.tenant_id)},
+        )
         try:
             yield session
         finally:

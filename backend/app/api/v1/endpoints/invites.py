@@ -70,7 +70,10 @@ async def lookup_invite(token: str) -> InviteRead:
     async with AsyncSessionLocal() as session:
         # Grant this session temporary rights to SELECT the invite by its token
         # (the `accept_by_token` policy from migration 0002).
-        await session.execute(text(f"SET LOCAL app.accepting_invite_token = '{token}'"))
+        await session.execute(
+            text("SELECT set_config('app.accepting_invite_token', :setting_value, true)"),
+            {"setting_value": str(token)},
+        )
         invite = (
             await session.execute(select(Invite).where(Invite.token == token))
         ).scalar_one_or_none()
@@ -98,7 +101,10 @@ async def accept_invite(body: AcceptInviteRequest) -> AuthedUserResponse:
     settings = get_settings()
 
     async with AsyncSessionLocal() as session:
-        await session.execute(text(f"SET LOCAL app.accepting_invite_token = '{body.token}'"))
+        await session.execute(
+            text("SELECT set_config('app.accepting_invite_token', :setting_value, true)"),
+            {"setting_value": str(body.token)},
+        )
         invite = (
             await session.execute(select(Invite).where(Invite.token == body.token))
         ).scalar_one_or_none()
@@ -112,7 +118,10 @@ async def accept_invite(body: AcceptInviteRequest) -> AuthedUserResponse:
 
         # Now that we know the tenant from the invite, act as that tenant so
         # subsequent RLS-checked writes (membership insert, invite UPDATE) are allowed.
-        await session.execute(text(f"SET LOCAL app.current_tenant_id = '{invite.tenant_id}'"))
+        await session.execute(
+            text("SELECT set_config('app.current_tenant_id', :setting_value, true)"),
+            {"setting_value": str(invite.tenant_id)},
+        )
 
         # If the invited email already has a user, add them to the tenant.
         # Otherwise create a fresh user.
