@@ -86,6 +86,52 @@ python -c "import secrets,base64; print(base64.b64encode(secrets.token_bytes(32)
 
 ---
 
+## Stage 1.3 — Make CI mean something (1 day) · ✅ DONE 2026-10-06
+
+CI had failed on every push since the repo was created. Fixing it surfaced
+several defects that no amount of local testing would have found, because
+pytest had never once run to completion on a clean checkout.
+
+- [x] **Backend lint/types.** 167 ruff errors and 51 mypy strict errors cleared.
+      83 of the ruff errors were B008 firing on every FastAPI route — bugbear
+      was never configured for dependency injection. Three were real defects:
+      `LLMProvider.stream_chat` was declared in a way no implementation could
+      satisfy; `anthropic_provider` read `content[0].text` and would silently
+      abandon preference extraction on a non-text block (live from Stage 2.1);
+      and `zip(chunks, vectors)` could drop chunks without a word.
+- [x] **No frontend lockfile existed.** `pnpm install --frozen-lockfile` could
+      never have passed and builds were not reproducible. Generated and committed.
+- [x] **No frontend tests existed** — vitest exited 1 on every run. Added 10
+      covering `apiFetch`'s header inference, 204 handling and error extraction.
+- [x] **`sqlalchemy` was declared without the `[asyncio]` extra**, so greenlet
+      was missing and a clean install could not import the app. The dev image had
+      it transitively, which hid it. **This would have broken a fresh Railway
+      deploy exactly as it broke CI.**
+- [x] **`/app/uploads` was hardcoded in two places.** Now an `UPLOAD_ROOT`
+      setting. Stage 2.3 has to replace this anyway, but it no longer pins the
+      app to a container path.
+- [x] **Tests leaked data into each other.** The cleanup fixture truncated
+      `tenants, users CASCADE` and claimed that covered conversations. It did
+      not: `conversations` has no FK to `tenants`, and `guests` has no FK at all,
+      so guests, conversations, messages and recommendations survived every wipe.
+- [x] **CI ran the application as a Postgres superuser.** `DATABASE_URL` pointed
+      at the `POSTGRES_USER` role, which has `rolbypassrls` — so row-level
+      security, the mechanism enforcing tenant isolation, was switched off for
+      the entire suite. Twelve isolation tests failed the moment pytest got far
+      enough to run them. CI now uses `concierge_app` like docker-compose does.
+- [x] Added `tests/test_conversation_isolation.py`. The existing isolation test
+      only ever had one tenant's conversation in the table, so it could not tell
+      correct scoping from an empty table. These seed a second tenant's live
+      conversation first — and they are what caught the superuser bypass.
+
+**Gate:** ✅ CI green on both jobs. Backend 96 tests, ruff/black/mypy clean.
+Frontend 10 tests, lint/tsc/build clean.
+
+**Not done:** branch protection still needs GitHub Pro, so nothing enforces
+these checks before a merge to `main` yet.
+
+---
+
 ## Stage 2 — Swap mocks for real providers (2 days)
 
 Each of these is a config change, not a rewrite — the abstractions are already clean.
@@ -134,13 +180,18 @@ not just configured.
 
 ### 2.4 Email
 
-Phase 9's gate ("manager receives email within 30s") has never actually passed — the
-notification is a log line.
+**Correction to an earlier draft of this document:** Resend is fully implemented.
+`services/email/resend_emailer.py` posts to the Resend API with attachment support,
+`get_emailer()` switches to it automatically once `RESEND_API_KEY` is set, and
+`services/viewings.py` already wires both the manager notification and the guest
+confirmation with the ICS attachment. No code is needed here — only the key.
+Phase 9's gate has still never been exercised against real delivery.
 
-- [ ] Wire Resend in `services/viewings.py` for both manager and guest notifications.
-- [ ] Attach the ICS file (the generator in `services/ics.py` already exists).
+- [ ] Set `RESEND_API_KEY`; confirm the provider switches off `MockEmailer`.
 - [ ] Verify SPF/DKIM on the sending domain, or confirmations land in spam.
-- [ ] Keep the existing "never block the caller on errors" behaviour, but log failures to Sentry.
+- [ ] Run the Phase 9 gate end to end and time it.
+- [ ] Send failures to Sentry — delivery currently fails silently by design, so
+      a misconfigured key looks identical to success.
 
 **Gate:** Phase 9 gate passes end-to-end with real email delivery.
 
@@ -236,7 +287,13 @@ beyond the code.
 
 Everything else is sequencing. These four will bite:
 
-1. **Auth fails open in production** (Stage 1.1) — a security hole, not a config task.
-2. **R2 storage is unimplemented** (Stage 2.3) — uploads vanish on redeploy.
-3. **Recommendation quality is unmeasured** (Stage 4) — the 85% figure is against fake vectors.
-4. **Email has never been sent** (Stage 2.4) — the Phase 9 gate never actually passed.
+1. ~~**Auth fails open in production**~~ — fixed in Stage 1.1.
+2. **R2 storage is unimplemented** (Stage 2.3) — `boto3` is declared but never
+   imported; Railway's disk is ephemeral, so uploads vanish on every redeploy.
+   This is the only remaining piece of unwritten MVP code.
+3. **Recommendation quality is unmeasured** (Stage 4) — the 85% figure was
+   measured against the fake hash-based embedder and means nothing yet.
+4. **Nothing has ever talked to a real provider** (Stage 2) — no real LLM call,
+   no real embedding, no email actually delivered.
+5. **No deployment exists** (Stage 5) — `deploy.yml` fails immediately for want
+   of Railway and Vercel secrets.
