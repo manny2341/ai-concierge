@@ -53,6 +53,11 @@ class Settings(BaseSettings):
     dev_jwt_secret: str = DEV_JWT_SECRET_DEFAULT
     dev_jwt_ttl_minutes: int = 60 * 24  # 24h in dev
 
+    # Local filesystem root for dev uploads. Absolute container path by default;
+    # overridable so tests and native (non-container) runs don't need to write
+    # to /app. Ignored once R2 credentials are configured.
+    upload_root: str = "/app/uploads"
+
     r2_endpoint: str = ""
     r2_access_key_id: str = ""
     r2_secret_access_key: str = ""

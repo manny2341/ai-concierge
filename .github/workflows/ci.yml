@@ -44,6 +44,8 @@ jobs:
       DATABASE_URL: postgresql://concierge:concierge_dev@localhost:5432/concierge_test
       REDIS_URL: redis://localhost:6379/0
       ENVIRONMENT: local
+      # CI runs the suite natively, so /app from the dev image does not exist.
+      UPLOAD_ROOT: ${{ runner.temp }}/uploads
 
     steps:
       - uses: actions/checkout@v4

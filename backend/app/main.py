@@ -1,6 +1,5 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 import sentry_sdk
 from fastapi import FastAPI
@@ -12,7 +11,7 @@ from app.api.v1.router import api_router
 from app.config import get_settings
 from app.logging_config import configure_logging, get_logger
 from app.middleware.rate_limit import RateLimitMiddleware
-from app.services.storage import UPLOAD_ROOT
+from app.services.storage import upload_root
 
 
 @asynccontextmanager
@@ -77,8 +76,9 @@ def create_app() -> FastAPI:
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 
     # Serve uploaded files (dev only — R2 replaces this in Phase 10).
-    Path(UPLOAD_ROOT).mkdir(parents=True, exist_ok=True)
-    app.mount("/uploads", StaticFiles(directory=str(UPLOAD_ROOT)), name="uploads")
+    uploads_dir = upload_root()
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 
     return app
 

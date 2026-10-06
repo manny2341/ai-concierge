@@ -17,8 +17,13 @@ from uuid import UUID, uuid4
 
 from app.config import get_settings
 
-UPLOAD_ROOT = Path("/app/uploads")
 UPLOAD_URL_PREFIX = "/uploads"
+
+
+def upload_root() -> Path:
+    """Filesystem root for dev uploads, from settings so it can be relocated."""
+    return Path(get_settings().upload_root)
+
 
 ALLOWED_MIME = {
     "image/jpeg",
@@ -71,7 +76,8 @@ class Storage(Protocol):
 
 
 class LocalStorage:
-    def __init__(self, base_dir: Path = UPLOAD_ROOT, url_prefix: str = UPLOAD_URL_PREFIX) -> None:
+    def __init__(self, base_dir: Path | None = None, url_prefix: str = UPLOAD_URL_PREFIX) -> None:
+        base_dir = base_dir if base_dir is not None else upload_root()
         self._base = base_dir
         self._url_prefix = url_prefix
         self._base.mkdir(parents=True, exist_ok=True)
