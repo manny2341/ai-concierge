@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -14,7 +14,7 @@ from app.auth.deps import TenantContext, get_db_tenant_scoped, require_role
 from app.auth.jwt import issue_dev_token
 from app.auth.password import hash_password
 from app.config import get_settings
-from app.db.models import Invite, Tenant, User, UserTenant
+from app.db.models import Invite, User, UserTenant
 from app.db.session import AsyncSessionLocal
 from app.schemas.auth import AuthedUserResponse, TokenResponse, UserRead
 from app.schemas.tenant import AcceptInviteRequest, InviteCreate, InviteRead
@@ -36,7 +36,7 @@ async def create_invite(
 ) -> InviteRead:
     """Owner creates an invite. Returns the token — Phase 9 wires up email delivery."""
     token = secrets.token_urlsafe(32)
-    expires_at = datetime.now(tz=timezone.utc) + timedelta(days=INVITE_TTL_DAYS)
+    expires_at = datetime.now(tz=UTC) + timedelta(days=INVITE_TTL_DAYS)
 
     invite = Invite(
         id=uuid4(),
@@ -54,8 +54,12 @@ async def create_invite(
     # care about are already populated in-memory.
 
     return InviteRead(
-        id=invite.id, email=invite.email, role=invite.role,
-        token=invite.token, expires_at=invite.expires_at, accepted_at=None,
+        id=invite.id,
+        email=invite.email,
+        role=invite.role,
+        token=invite.token,
+        expires_at=invite.expires_at,
+        accepted_at=None,
     )
 
 
@@ -75,12 +79,16 @@ async def lookup_invite(token: str) -> InviteRead:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="invite not found")
     if invite.accepted_at is not None:
         raise HTTPException(status_code=status.HTTP_410_GONE, detail="invite already used")
-    if invite.expires_at < datetime.now(tz=timezone.utc):
+    if invite.expires_at < datetime.now(tz=UTC):
         raise HTTPException(status_code=status.HTTP_410_GONE, detail="invite expired")
 
     return InviteRead(
-        id=invite.id, email=invite.email, role=invite.role,
-        token=invite.token, expires_at=invite.expires_at, accepted_at=invite.accepted_at,
+        id=invite.id,
+        email=invite.email,
+        role=invite.role,
+        token=invite.token,
+        expires_at=invite.expires_at,
+        accepted_at=invite.accepted_at,
     )
 
 
@@ -99,7 +107,7 @@ async def accept_invite(body: AcceptInviteRequest) -> AuthedUserResponse:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="invite not found")
         if invite.accepted_at is not None:
             raise HTTPException(status_code=status.HTTP_410_GONE, detail="invite already used")
-        if invite.expires_at < datetime.now(tz=timezone.utc):
+        if invite.expires_at < datetime.now(tz=UTC):
             raise HTTPException(status_code=status.HTTP_410_GONE, detail="invite expired")
 
         # Now that we know the tenant from the invite, act as that tenant so
@@ -143,20 +151,17 @@ async def accept_invite(body: AcceptInviteRequest) -> AuthedUserResponse:
             )
 
         # Mark invite accepted.
-        invite.accepted_at = datetime.now(tz=timezone.utc)
+        invite.accepted_at = datetime.now(tz=UTC)
 
         await session.commit()
         await session.refresh(user)
 
-        # Also fetch the tenant slug so the frontend knows where to land.
-        tenant = (
-            await session.execute(select(Tenant).where(Tenant.id == invite.tenant_id))
-        ).scalar_one()
-
-    exp = datetime.now(tz=timezone.utc) + timedelta(minutes=settings.dev_jwt_ttl_minutes)
+    exp = datetime.now(tz=UTC) + timedelta(minutes=settings.dev_jwt_ttl_minutes)
     token = issue_dev_token(user_id=str(user.id), email=user.email)
 
     return AuthedUserResponse(
-        user=UserRead(id=user.id, email=user.email, full_name=user.full_name, created_at=user.created_at),
+        user=UserRead(
+            id=user.id, email=user.email, full_name=user.full_name, created_at=user.created_at
+        ),
         token=TokenResponse(access_token=token, expires_at=exp),
     )

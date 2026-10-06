@@ -10,9 +10,9 @@ import json
 from collections.abc import AsyncIterator
 
 from anthropic import AsyncAnthropic
+from anthropic.types import MessageParam, TextBlock
 
 from app.services.llm.base import ChatMessage, PreferenceExtraction
-
 
 _PREF_SCHEMA_HINT = """
 Return a compact JSON object with any of these fields you can confidently extract:
@@ -40,10 +40,8 @@ class AnthropicProvider:
         messages: list[ChatMessage],
         max_tokens: int = 800,
     ) -> AsyncIterator[str]:
-        api_messages = [
-            {"role": m.role if m.role != "system" else "user", "content": m.content}
-            for m in messages
-            if m.role != "system"
+        api_messages: list[MessageParam] = [
+            {"role": m.role, "content": m.content} for m in messages if m.role != "system"
         ]
         async with self._client.messages.stream(
             model=self._chat_model,
@@ -76,11 +74,23 @@ class AnthropicProvider:
                 }
             ],
         )
+        # A response may lead with a non-text block (thinking, tool use). Take the
+        # first actual text block rather than assuming content[0] is one — otherwise
+        # preference extraction silently gives up whenever it doesn't.
+        text_blocks = [b.text for b in resp.content if isinstance(b, TextBlock)]
+        if not text_blocks:
+            return current
         try:
-            raw = resp.content[0].text
             # Guard against ```json ... ``` fences the model sometimes wraps in.
-            raw = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+            raw = (
+                text_blocks[0]
+                .strip()
+                .removeprefix("```json")
+                .removeprefix("```")
+                .removesuffix("```")
+                .strip()
+            )
             parsed = json.loads(raw)
-        except (json.JSONDecodeError, IndexError, AttributeError):
+        except json.JSONDecodeError:
             return current
         return PreferenceExtraction(**{**current.model_dump(), **parsed})

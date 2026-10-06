@@ -12,7 +12,7 @@ Usage in an endpoint:
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -103,9 +103,11 @@ async def require_tenant(
     if not rows:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="no tenant membership for the given slug"
-            if x_tenant_slug
-            else "user has no tenant memberships",
+            detail=(
+                "no tenant membership for the given slug"
+                if x_tenant_slug
+                else "user has no tenant memberships"
+            ),
         )
     if len(rows) > 1 and not x_tenant_slug:
         raise HTTPException(
@@ -122,16 +124,14 @@ async def get_db_tenant_scoped(
     """Session where RLS is scoped to the caller's tenant. Use this for any query
     against a tenant-scoped table so RLS enforcement is automatic."""
     async with AsyncSessionLocal() as session:
-        await session.execute(
-            text(f"SET LOCAL app.current_tenant_id = '{ctx.tenant_id}'")
-        )
+        await session.execute(text(f"SET LOCAL app.current_tenant_id = '{ctx.tenant_id}'"))
         try:
             yield session
         finally:
             await session.close()
 
 
-def require_role(*allowed: str):
+def require_role(*allowed: str) -> Callable[..., Awaitable[TenantContext]]:
     """Dependency factory: gate an endpoint by role."""
 
     async def _check(ctx: TenantContext = Depends(require_tenant)) -> TenantContext:

@@ -14,7 +14,7 @@ plaintext bytes; the decrypt helper falls back to UTF-8 for those.
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -49,23 +49,22 @@ async def _upsert_guest(
 ) -> UUID:
     e_hash = _email_hash(email, tenant_id)
     existing = (
-        await session.execute(
-            text(
-                "SELECT id FROM guests "
-                "WHERE tenant_id = :t AND email_hash = :h"
-            ),
-            {"t": str(tenant_id), "h": e_hash},
+        (
+            await session.execute(
+                text("SELECT id FROM guests " "WHERE tenant_id = :t AND email_hash = :h"),
+                {"t": str(tenant_id), "h": e_hash},
+            )
         )
-    ).mappings().one_or_none()
+        .mappings()
+        .one_or_none()
+    )
     if existing:
-        return existing["id"]
+        return UUID(str(existing["id"]))
 
     guest_id = uuid4()
     email_ct = await encrypt_for_tenant(session, tenant_id, email, aad=b"guest.email")
     phone_ct = (
-        await encrypt_for_tenant(session, tenant_id, phone, aad=b"guest.phone")
-        if phone
-        else None
+        await encrypt_for_tenant(session, tenant_id, phone, aad=b"guest.phone") if phone else None
     )
     await session.execute(
         text(
@@ -80,7 +79,7 @@ async def _upsert_guest(
             "eh": e_hash,
             "pe": phone_ct,
             "n": name,
-            "ca": datetime.now(tz=timezone.utc),
+            "ca": datetime.now(tz=UTC),
         },
     )
     return guest_id
@@ -90,35 +89,41 @@ async def _members_to_notify(tenant_id: UUID) -> list[str]:
     """Return email addresses of owners + managers in this tenant."""
     async with AsyncSessionLocal() as session:
         rows = (
-            await session.execute(
-                text(
-                    "SELECT u.email "
-                    "FROM users u JOIN users_tenants ut ON ut.user_id = u.id "
-                    "WHERE ut.tenant_id = :t AND ut.role IN ('owner', 'manager')"
-                ),
-                {"t": str(tenant_id)},
+            (
+                await session.execute(
+                    text(
+                        "SELECT u.email "
+                        "FROM users u JOIN users_tenants ut ON ut.user_id = u.id "
+                        "WHERE ut.tenant_id = :t AND ut.role IN ('owner', 'manager')"
+                    ),
+                    {"t": str(tenant_id)},
+                )
             )
-        ).mappings().all()
+            .mappings()
+            .all()
+        )
     return [r["email"] for r in rows]
 
 
 async def _tenant_name(tenant_id: UUID) -> str:
     async with AsyncSessionLocal() as session:
         row = (
-            await session.execute(
-                text("SELECT name FROM tenants WHERE id = :t"), {"t": str(tenant_id)}
+            (
+                await session.execute(
+                    text("SELECT name FROM tenants WHERE id = :t"), {"t": str(tenant_id)}
+                )
             )
-        ).mappings().one()
-    return row["name"]
+            .mappings()
+            .one()
+        )
+    return str(row["name"])
 
 
-async def _load_room_context(
-    session: AsyncSession, room_id: UUID
-) -> dict[str, Any]:
+async def _load_room_context(session: AsyncSession, room_id: UUID) -> dict[str, Any]:
     row = (
-        await session.execute(
-            text(
-                """
+        (
+            await session.execute(
+                text("""
                 SELECT
                     r.id AS room_id, r.name AS room_name,
                     r.price_amount, r.price_currency, r.price_period,
@@ -127,11 +132,13 @@ async def _load_room_context(
                 FROM rooms r
                 JOIN properties p ON p.id = r.property_id
                 WHERE r.id = :r
-                """
-            ),
-            {"r": str(room_id)},
+                """),
+                {"r": str(room_id)},
+            )
         )
-    ).mappings().one_or_none()
+        .mappings()
+        .one_or_none()
+    )
     if row is None:
         raise ValueError("room not found")
     return dict(row)
@@ -200,7 +207,9 @@ async def create_viewing_request(
         settings = get_settings()
         await emailer.send(
             EmailMessage(
-                to=to_addrs, subject=subject, text_body=body,
+                to=to_addrs,
+                subject=subject,
+                text_body=body,
                 from_addr=settings.email_from,
                 reply_to=guest_email,
             )
@@ -220,9 +229,7 @@ async def update_viewing_status(
     """Update status + notify guest. Returns the fresh viewing row."""
     async with AsyncSessionLocal() as session:
         await _set_tenant(session, tenant_id)
-        confirmed_at = (
-            datetime.now(tz=timezone.utc) if new_status == "confirmed" else None
-        )
+        confirmed_at = datetime.now(tz=UTC) if new_status == "confirmed" else None
         await session.execute(
             text(
                 "UPDATE viewing_requests "
@@ -238,9 +245,9 @@ async def update_viewing_status(
         )
 
         row = (
-            await session.execute(
-                text(
-                    """
+            (
+                await session.execute(
+                    text("""
                     SELECT
                         v.id, v.preferred_datetime, v.alternate_datetime, v.status,
                         v.notes,
@@ -252,18 +259,23 @@ async def update_viewing_status(
                     JOIN rooms r ON r.id = v.room_id
                     JOIN properties p ON p.id = r.property_id
                     WHERE v.id = :id
-                    """
-                ),
-                {"id": str(viewing_id)},
+                    """),
+                    {"id": str(viewing_id)},
+                )
             )
-        ).mappings().one()
+            .mappings()
+            .one()
+        )
         await session.commit()
 
     guest_email = None
     if row["email_encrypted"]:
         async with AsyncSessionLocal() as dec_session:
             guest_email = await decrypt_for_tenant(
-                dec_session, tenant_id, bytes(row["email_encrypted"]), aad=b"guest.email",
+                dec_session,
+                tenant_id,
+                bytes(row["email_encrypted"]),
+                aad=b"guest.email",
             )
 
     # Assemble + send guest email.
@@ -289,18 +301,22 @@ async def update_viewing_status(
                 f"Room: {row['room_name']} at {row['property_name']}\n"
                 f"When: {row['preferred_datetime']:%A %d %B %Y, %H:%M UTC}\n"
                 + (f"Where: {location}\n" if location else "")
-                + f"\nThe calendar invite (.ics) is attached."
+                + "\nThe calendar invite (.ics) is attached."
             )
             await emailer.send(
                 EmailMessage(
-                    to=[guest_email], subject=subject, text_body=body,
+                    to=[guest_email],
+                    subject=subject,
+                    text_body=body,
                     from_addr=settings.email_from,
                     reply_to=actor_email,
-                    attachments=[EmailAttachment(
-                        filename="viewing.ics",
-                        content_type="text/calendar",
-                        content=ics,
-                    )],
+                    attachments=[
+                        EmailAttachment(
+                            filename="viewing.ics",
+                            content_type="text/calendar",
+                            content=ics,
+                        )
+                    ],
                 )
             )
         elif new_status == "declined":
@@ -312,7 +328,9 @@ async def update_viewing_status(
             )
             await emailer.send(
                 EmailMessage(
-                    to=[guest_email], subject=subject, text_body=body,
+                    to=[guest_email],
+                    subject=subject,
+                    text_body=body,
                     from_addr=settings.email_from,
                     reply_to=actor_email,
                 )

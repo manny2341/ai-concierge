@@ -44,7 +44,9 @@ async def test_property_isolation_between_tenants(client: AsyncClient) -> None:
     a = await _signup(client, "a@example.com", "A Co")
     b = await _signup(client, "b@example.com", "B Co")
 
-    await client.post("/api/v1/properties", json={"name": "Alpha House", "type": "student"}, headers=_h(a))
+    await client.post(
+        "/api/v1/properties", json={"name": "Alpha House", "type": "student"}, headers=_h(a)
+    )
 
     a_list = (await client.get("/api/v1/properties", headers=_h(a))).json()
     b_list = (await client.get("/api/v1/properties", headers=_h(b))).json()
@@ -55,11 +57,13 @@ async def test_property_isolation_between_tenants(client: AsyncClient) -> None:
 
 async def test_room_crud_with_facilities(client: AsyncClient) -> None:
     token = await _signup(client, "r@example.com", "Room Co")
-    prop = (await client.post(
-        "/api/v1/properties",
-        json={"name": "House", "type": "student"},
-        headers=_h(token),
-    )).json()
+    prop = (
+        await client.post(
+            "/api/v1/properties",
+            json={"name": "House", "type": "student"},
+            headers=_h(token),
+        )
+    ).json()
 
     # Pull a couple of global facility ids.
     facilities = (await client.get("/api/v1/facilities", headers=_h(token))).json()
@@ -85,7 +89,7 @@ async def test_room_crud_with_facilities(client: AsyncClient) -> None:
     assert detail["room_count"] == 1
 
     # Update: change price + swap one facility.
-    new_facility_ids = picked_ids[:2] + [facilities[3]["id"]]
+    new_facility_ids = [*picked_ids[:2], facilities[3]["id"]]
     upd = await client.patch(
         f"/api/v1/rooms/{room['id']}",
         json={"price_amount": "179.00", "facility_ids": new_facility_ids},
@@ -106,14 +110,25 @@ async def test_room_crud_with_facilities(client: AsyncClient) -> None:
 
 async def test_image_upload(client: AsyncClient) -> None:
     token = await _signup(client, "img@example.com", "Img Co")
-    prop = (await client.post(
-        "/api/v1/properties", json={"name": "House", "type": "student"}, headers=_h(token),
-    )).json()
-    room = (await client.post(
-        f"/api/v1/properties/{prop['id']}/rooms",
-        json={"name": "R", "room_type": "studio", "price_amount": "200", "price_period": "week"},
-        headers=_h(token),
-    )).json()
+    prop = (
+        await client.post(
+            "/api/v1/properties",
+            json={"name": "House", "type": "student"},
+            headers=_h(token),
+        )
+    ).json()
+    room = (
+        await client.post(
+            f"/api/v1/properties/{prop['id']}/rooms",
+            json={
+                "name": "R",
+                "room_type": "studio",
+                "price_amount": "200",
+                "price_period": "week",
+            },
+            headers=_h(token),
+        )
+    ).json()
 
     # 1x1 transparent PNG.
     png = bytes.fromhex(
@@ -122,9 +137,7 @@ async def test_image_upload(client: AsyncClient) -> None:
         "0d0a2db40000000049454e44ae426082"
     )
     files = {"file": ("tiny.png", png, "image/png")}
-    r = await client.post(
-        f"/api/v1/rooms/{room['id']}/images", files=files, headers=_h(token)
-    )
+    r = await client.post(f"/api/v1/rooms/{room['id']}/images", files=files, headers=_h(token))
     assert r.status_code == 201, r.text
     assert len(r.json()["images"]) == 1
     assert r.json()["images"][0].endswith(".png")

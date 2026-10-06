@@ -16,12 +16,21 @@ from collections.abc import AsyncIterator
 
 from app.services.llm.base import ChatMessage, PreferenceExtraction
 
-
 # ─── Preference extraction rules ─────────────────────────────────────────────
 
 _MONTHS = (
-    "january", "february", "march", "april", "may", "june",
-    "july", "august", "september", "october", "november", "december",
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
 )
 
 _ROOM_TYPES = {
@@ -106,8 +115,18 @@ def _extract_budget(text: str) -> tuple[int | None, str | None]:
 
 
 _WORD_NUM = {
-    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
-    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
 }
 
 
@@ -166,7 +185,7 @@ _UNKNOWN_PROMPTS: dict[str, list[str]] = {
     "budget_max": [
         "What's your budget per week or month?",
         "No worries — even a rough range works, like £150–£250 per week.",
-        "I might have missed that. Just a ballpark, e.g. \"around £200 pw\" or \"$150 a night\".",
+        'I might have missed that. Just a ballpark, e.g. "around £200 pw" or "$150 a night".',
     ],
     "room_type": [
         "Any preference on room type — studio, en-suite, or shared?",
@@ -174,7 +193,7 @@ _UNKNOWN_PROMPTS: dict[str, list[str]] = {
     ],
     "move_in_month": [
         "When would you like to move in?",
-        "Even a month like \"September\" or \"early next year\" is fine.",
+        'Even a month like "September" or "early next year" is fine.',
     ],
     "duration_months": [
         "And how long are you looking to stay?",
@@ -208,11 +227,7 @@ def _times_field_asked(messages: list[ChatMessage], field: str) -> int:
     # Match on the first prompt's first ~4 words — cheap fingerprint.
     signature = _UNKNOWN_PROMPTS[field][0].lower().split()[:4]
     key = " ".join(signature)
-    return sum(
-        1
-        for m in messages
-        if m.role == "assistant" and key in m.content.lower()
-    )
+    return sum(1 for m in messages if m.role == "assistant" and key in m.content.lower())
 
 
 def _extract_context(system: str) -> str:
@@ -244,13 +259,14 @@ def _compose_response(system: str, messages: list[ChatMessage]) -> str:
         )
 
     # If the message looks like a question and we have retrieved context, quote it.
-    if any(k in latest for k in ("policy", "rule", "allow", "can i", "is there", "what")):
-        if context:
-            snippet = context.split("\n\n")[0][:280].strip()
-            return (
-                f"Great question. Here's what our policies say: “{snippet}”. "
-                "Anything else you'd like me to check?"
-            )
+    if context and any(
+        k in latest for k in ("policy", "rule", "allow", "can i", "is there", "what")
+    ):
+        snippet = context.split("\n\n")[0][:280].strip()
+        return (
+            f"Great question. Here's what our policies say: “{snippet}”. "
+            "Anything else you'd like me to check?"
+        )
 
     # Otherwise ask for the next missing preference. If we've asked before,
     # rotate to a rephrased version so the guest doesn't feel ignored.

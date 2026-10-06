@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.deps import TenantContext, get_db_tenant_scoped, require_tenant
+from app.auth.deps import TenantContext, require_tenant
 from app.db.models import Tenant, User, UserTenant
 from app.db.session import AsyncSessionLocal
 from app.schemas.tenant import MemberRead, TenantRead
@@ -23,7 +22,10 @@ async def get_current(ctx: TenantContext = Depends(require_tenant)) -> TenantRea
             await session.execute(select(Tenant).where(Tenant.id == ctx.tenant_id))
         ).scalar_one()
     return TenantRead(
-        id=tenant.id, slug=tenant.slug, name=tenant.name, plan=tenant.plan,
+        id=tenant.id,
+        slug=tenant.slug,
+        name=tenant.name,
+        plan=tenant.plan,
         created_at=tenant.created_at,
     )
 

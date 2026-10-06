@@ -40,11 +40,15 @@ class ScoredRoom:
 
 async def _get_tenant_weights(db: AsyncSession, tenant_id: UUID) -> dict[str, float]:
     row = (
-        await db.execute(
-            text("SELECT weights FROM tenant_scoring_config WHERE tenant_id = :tid"),
-            {"tid": str(tenant_id)},
+        (
+            await db.execute(
+                text("SELECT weights FROM tenant_scoring_config WHERE tenant_id = :tid"),
+                {"tid": str(tenant_id)},
+            )
         )
-    ).mappings().one_or_none()
+        .mappings()
+        .one_or_none()
+    )
     if row is None:
         return dict(DEFAULT_WEIGHTS)
     weights = row["weights"] or {}
@@ -53,9 +57,7 @@ async def _get_tenant_weights(db: AsyncSession, tenant_id: UUID) -> dict[str, fl
     return {k: float(weights.get(k, DEFAULT_WEIGHTS[k])) for k in DEFAULT_WEIGHTS}
 
 
-async def _hard_filter_candidates(
-    db: AsyncSession, prefs: dict[str, Any]
-) -> list[dict]:
+async def _hard_filter_candidates(db: AsyncSession, prefs: dict[str, Any]) -> list[dict[str, Any]]:
     """Cheap SQL prefilter — cuts obvious mismatches.
 
     Deliberately generous: we let the Python scorer do the fine-grained work
@@ -67,9 +69,9 @@ async def _hard_filter_candidates(
         budget_ceiling = float(prefs["budget_max"]) * 1.3
 
     rows = (
-        await db.execute(
-            text(
-                """
+        (
+            await db.execute(
+                text("""
                 SELECT
                     r.id, r.name, r.room_type, r.price_amount, r.price_currency,
                     r.price_period, r.available_from, r.available_until,
@@ -85,11 +87,13 @@ async def _hard_filter_candidates(
                       CAST(:budget AS numeric) IS NULL
                       OR r.price_amount <= CAST(:budget AS numeric)
                   )
-                """
-            ),
-            {"budget": budget_ceiling},
+                """),
+                {"budget": budget_ceiling},
+            )
         )
-    ).mappings().all()
+        .mappings()
+        .all()
+    )
     return [dict(r) for r in rows]
 
 
@@ -100,18 +104,20 @@ async def _load_room_facilities(
     if not room_ids:
         return {}
     rows = (
-        await db.execute(
-            text(
-                """
+        (
+            await db.execute(
+                text("""
                 SELECT rf.room_id, f.key, f.label, f.category
                 FROM room_facilities rf
                 JOIN facilities f ON f.id = rf.facility_id
                 WHERE rf.room_id = ANY(CAST(:ids AS uuid[]))
-                """
-            ),
-            {"ids": "{" + ",".join(str(i) for i in room_ids) + "}"},
+                """),
+                {"ids": "{" + ",".join(str(i) for i in room_ids) + "}"},
+            )
         )
-    ).mappings().all()
+        .mappings()
+        .all()
+    )
 
     out: dict[UUID, tuple[set[str], list[str]]] = {}
     for r in rows:
@@ -123,10 +129,10 @@ async def _load_room_facilities(
     return out
 
 
-def _hero_image_for(room: dict) -> str | None:
+def _hero_image_for(room: dict[str, Any]) -> str | None:
     imgs = room.get("images") or []
     if imgs:
-        return imgs[0]
+        return str(imgs[0])
     return room.get("property_hero_url")
 
 
@@ -141,14 +147,12 @@ async def _persist_recommendation(
 ) -> UUID:
     rec_id = uuid4()
     await db.execute(
-        text(
-            """
+        text("""
             INSERT INTO recommendations
                 (id, tenant_id, conversation_id, room_id, score, score_breakdown, reasoning)
             VALUES
                 (:id, :tid, :cid, :rid, :score, CAST(:bd AS jsonb), :reason)
-            """
-        ),
+            """),
         {
             "id": str(rec_id),
             "tid": str(tenant_id),
@@ -179,7 +183,7 @@ async def recommend(
 
     fac_map = await _load_room_facilities(db, [c["id"] for c in candidates])
 
-    scored: list[tuple[dict, tuple[set[str], list[str]], ScoreBreakdown]] = []
+    scored: list[tuple[dict[str, Any], tuple[set[str], list[str]], ScoreBreakdown]] = []
     for room in candidates:
         keys, labels = fac_map.get(room["id"], (set(), []))
         breakdown = score_room(

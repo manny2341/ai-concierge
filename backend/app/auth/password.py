@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import os
 import secrets
 
 _N = 2**14  # CPU/memory cost
@@ -19,9 +18,7 @@ _DKLEN = 64
 
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    derived = hashlib.scrypt(
-        password.encode("utf-8"), salt=salt, n=_N, r=_R, p=_P, dklen=_DKLEN
-    )
+    derived = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=_N, r=_R, p=_P, dklen=_DKLEN)
     return f"scrypt${_N}${_R}${_P}${salt.hex()}${derived.hex()}"
 
 

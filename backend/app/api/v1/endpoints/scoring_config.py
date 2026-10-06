@@ -22,11 +22,15 @@ async def get_scoring_config(
     db: AsyncSession = Depends(get_db_tenant_scoped),
 ) -> ScoringConfigRead:
     row = (
-        await db.execute(
-            text("SELECT weights FROM tenant_scoring_config WHERE tenant_id = :t"),
-            {"t": str(ctx.tenant_id)},
+        (
+            await db.execute(
+                text("SELECT weights FROM tenant_scoring_config WHERE tenant_id = :t"),
+                {"t": str(ctx.tenant_id)},
+            )
         )
-    ).mappings().one_or_none()
+        .mappings()
+        .one_or_none()
+    )
     weights = row["weights"] if row else DEFAULT_WEIGHTS
     if isinstance(weights, str):
         weights = json.loads(weights)
@@ -46,7 +50,8 @@ async def update_scoring_config(
         )
     if any(v < 0 for v in body.weights.values()):
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="weights cannot be negative",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="weights cannot be negative",
         )
 
     # Normalise to sum 1.0 — the frontend already tries to but tolerate slop.
@@ -54,13 +59,11 @@ async def update_scoring_config(
     normalised = {k: round(v / total, 4) for k, v in body.weights.items()}
 
     await db.execute(
-        text(
-            """
+        text("""
             INSERT INTO tenant_scoring_config (tenant_id, weights)
             VALUES (:t, CAST(:w AS jsonb))
             ON CONFLICT (tenant_id) DO UPDATE SET weights = EXCLUDED.weights
-            """
-        ),
+            """),
         {"t": str(ctx.tenant_id), "w": json.dumps(normalised)},
     )
     await write_audit(

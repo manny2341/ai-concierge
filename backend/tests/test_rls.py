@@ -14,10 +14,7 @@ async def _mk_tenant(db: AsyncSession, slug: str) -> str:
     """Insert a tenant (RLS-free table). Return id as string."""
     tid = str(uuid4())
     await db.execute(
-        text(
-            "INSERT INTO tenants (id, slug, name) "
-            "VALUES (:id, :slug, :name)"
-        ),
+        text("INSERT INTO tenants (id, slug, name) " "VALUES (:id, :slug, :name)"),
         {"id": tid, "slug": slug, "name": slug.replace("-", " ").title()},
     )
     return tid
@@ -98,7 +95,7 @@ async def test_cross_tenant_insert_blocked_by_with_check(db: AsyncSession) -> No
     prop_a = await _mk_property(db, tenant_a, "Delta House")
 
     # Try to insert a room claiming tenant B while our session is tenant A.
-    with pytest.raises(Exception) as exc_info:  # noqa: PT011
+    with pytest.raises(Exception) as exc_info:
         await db.execute(
             text(
                 "INSERT INTO rooms (id, tenant_id, property_id, name, room_type, "
@@ -108,7 +105,10 @@ async def test_cross_tenant_insert_blocked_by_with_check(db: AsyncSession) -> No
             {"id": str(uuid4()), "bad_tid": tenant_b, "pid": prop_a},
         )
     # Postgres raises "new row violates row-level security policy"
-    assert "row-level security" in str(exc_info.value).lower() or "policy" in str(exc_info.value).lower()
+    assert (
+        "row-level security" in str(exc_info.value).lower()
+        or "policy" in str(exc_info.value).lower()
+    )
 
 
 @pytest.mark.asyncio
@@ -120,8 +120,7 @@ async def test_global_facilities_visible_to_all_tenants(db: AsyncSession) -> Non
     global_key = f"test_{uuid4().hex[:6]}"
     await db.execute(
         text(
-            "INSERT INTO facilities (tenant_id, key, label) "
-            "VALUES (NULL, :k, 'Test Facility')"
+            "INSERT INTO facilities (tenant_id, key, label) " "VALUES (NULL, :k, 'Test Facility')"
         ),
         {"k": global_key},
     )

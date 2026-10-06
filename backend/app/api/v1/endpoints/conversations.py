@@ -59,12 +59,16 @@ async def get_conversation(
         raise HTTPException(status_code=404, detail="conversation not found")
 
     msgs = (
-        await db.execute(
-            select(Message)
-            .where(Message.conversation_id == conversation_id)
-            .order_by(Message.created_at)
+        (
+            await db.execute(
+                select(Message)
+                .where(Message.conversation_id == conversation_id)
+                .order_by(Message.created_at)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     return ConversationDetail(
         id=conv.id,

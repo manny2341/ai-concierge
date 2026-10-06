@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from pgvector.sqlalchemy import Vector
@@ -27,7 +28,7 @@ class Document(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     uploaded_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    metadata_: Mapped[dict] = mapped_column(
+    metadata_: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict, server_default="{}"
     )
 
@@ -43,6 +44,6 @@ class DocumentChunk(UUIDMixin, Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     token_count: Mapped[int] = mapped_column(Integer, nullable=False)
     embedding: Mapped[list[float]] = mapped_column(Vector(_EMBED_DIM), nullable=False)
-    metadata_: Mapped[dict] = mapped_column(
+    metadata_: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict, server_default="{}"
     )

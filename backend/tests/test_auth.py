@@ -30,11 +30,9 @@ async def _signup(client: AsyncClient, email: str, workspace: str) -> tuple[str,
 
 
 async def test_signup_creates_workspace_and_membership(client: AsyncClient) -> None:
-    token, user_id = await _signup(client, "owner@example.com", "Acme Rooms")
+    token, _user_id = await _signup(client, "owner@example.com", "Acme Rooms")
 
-    r = await client.get(
-        "/api/v1/tenants/current", headers={"Authorization": f"Bearer {token}"}
-    )
+    r = await client.get("/api/v1/tenants/current", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
     tenant = r.json()
     assert tenant["name"] == "Acme Rooms"
@@ -69,7 +67,9 @@ async def test_invite_then_accept_end_to_end(client: AsyncClient) -> None:
 
     # Owner reads their tenant.
     owner_view = (
-        await client.get("/api/v1/tenants/current", headers={"Authorization": f"Bearer {owner_token}"})
+        await client.get(
+            "/api/v1/tenants/current", headers={"Authorization": f"Bearer {owner_token}"}
+        )
     ).json()
 
     # Owner creates an invite.
@@ -97,7 +97,9 @@ async def test_invite_then_accept_end_to_end(client: AsyncClient) -> None:
 
     # Manager reads the same tenant.
     manager_view = (
-        await client.get("/api/v1/tenants/current", headers={"Authorization": f"Bearer {manager_token}"})
+        await client.get(
+            "/api/v1/tenants/current", headers={"Authorization": f"Bearer {manager_token}"}
+        )
     ).json()
     assert manager_view["id"] == owner_view["id"], "manager must see owner's tenant"
 

@@ -7,14 +7,14 @@ Create Date: 2026-07-16
 Design source: docs/database-design.md
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 from alembic import op
 
 revision: str = "0001"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 # Tenant-scoped tables (get RLS policies).
@@ -154,7 +154,9 @@ def upgrade() -> None:
     """)
     op.execute("CREATE INDEX ix_rooms_tenant_id ON rooms (tenant_id)")
     op.execute("CREATE INDEX ix_rooms_property_id ON rooms (property_id)")
-    op.execute("CREATE INDEX ix_rooms_tenant_avail_price ON rooms (tenant_id, is_available, price_amount)")
+    op.execute(
+        "CREATE INDEX ix_rooms_tenant_avail_price ON rooms (tenant_id, is_available, price_amount)"
+    )
     op.execute("CREATE INDEX ix_rooms_metadata ON rooms USING GIN (metadata)")
     op.execute("CREATE INDEX ix_rooms_name_trgm ON rooms USING GIN (name gin_trgm_ops)")
     op.execute("CREATE INDEX ix_rooms_deleted_at ON rooms (deleted_at)")
@@ -255,7 +257,9 @@ def upgrade() -> None:
             metadata JSONB NOT NULL DEFAULT '{}'
         )
     """)
-    op.execute("CREATE INDEX ix_conversations_tenant_started ON conversations (tenant_id, started_at DESC)")
+    op.execute(
+        "CREATE INDEX ix_conversations_tenant_started ON conversations (tenant_id, started_at DESC)"
+    )
     op.execute("CREATE INDEX ix_conversations_tenant_status ON conversations (tenant_id, status)")
 
     op.execute("""
@@ -275,7 +279,9 @@ def upgrade() -> None:
         )
     """)
     op.execute("CREATE INDEX ix_messages_tenant_id ON messages (tenant_id)")
-    op.execute("CREATE INDEX ix_messages_conversation_created ON messages (conversation_id, created_at)")
+    op.execute(
+        "CREATE INDEX ix_messages_conversation_created ON messages (conversation_id, created_at)"
+    )
 
     op.execute("""
         CREATE TABLE recommendations (
@@ -291,8 +297,12 @@ def upgrade() -> None:
         )
     """)
     op.execute("CREATE INDEX ix_recommendations_tenant_id ON recommendations (tenant_id)")
-    op.execute("CREATE INDEX ix_recommendations_conversation_score ON recommendations (conversation_id, score DESC)")
-    op.execute("CREATE INDEX ix_recommendations_tenant_room_presented ON recommendations (tenant_id, room_id, presented_at)")
+    op.execute(
+        "CREATE INDEX ix_recommendations_conversation_score ON recommendations (conversation_id, score DESC)"
+    )
+    op.execute(
+        "CREATE INDEX ix_recommendations_tenant_room_presented ON recommendations (tenant_id, room_id, presented_at)"
+    )
 
     op.execute("""
         CREATE TABLE viewing_requests (
@@ -311,7 +321,9 @@ def upgrade() -> None:
             updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
     """)
-    op.execute("CREATE INDEX ix_viewing_requests_inbox ON viewing_requests (tenant_id, status, preferred_datetime)")
+    op.execute(
+        "CREATE INDEX ix_viewing_requests_inbox ON viewing_requests (tenant_id, status, preferred_datetime)"
+    )
 
     op.execute("""
         CREATE TABLE audit_log (
@@ -364,7 +376,9 @@ def upgrade() -> None:
     # Runtime role gets full DML on every table + sequence, but no schema/DDL rights.
     # Default privileges cover future tables created by later migrations.
     op.execute("GRANT USAGE ON SCHEMA public TO concierge_app")
-    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO concierge_app")
+    op.execute(
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO concierge_app"
+    )
     op.execute("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO concierge_app")
     op.execute(
         "ALTER DEFAULT PRIVILEGES IN SCHEMA public "

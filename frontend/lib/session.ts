@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { apiFetch, type AuthedResponse, type UserJson } from "@/lib/api";
+import { type AuthedResponse, type UserJson } from "@/lib/api";
 
 const COOKIE_NAME = "ai-concierge-session";
 const COOKIE_MAX_AGE = 60 * 60 * 24; // 24h — matches DEV_JWT_TTL_MINUTES default

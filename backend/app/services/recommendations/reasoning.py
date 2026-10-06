@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from app.services.recommendations.scoring import ScoreBreakdown
 
-
 _LABEL: dict[str, str] = {
     "budget": "your budget",
     "room_type": "the room type you asked for",
@@ -53,7 +52,7 @@ def build_reasoning(
     if top_facilities:
         facility_hint = f" Includes {', '.join(top_facilities[:3])}."
 
-    percentage = int(round(breakdown.total * 100))
+    percentage = round(breakdown.total * 100)
     return (
         f"{label_room} looks like a {percentage}% match — strongest on {strong_phrase}.{facility_hint}"
         f"{caveat}"

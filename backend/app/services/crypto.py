@@ -37,7 +37,7 @@ def _kek() -> bytes:
         return b"\x00" * 32
     try:
         key = base64.b64decode(raw)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         raise CryptoError("KEK_BASE64 is not valid base64") from e
     if len(key) != 32:
         raise CryptoError(f"KEK must be 32 bytes, got {len(key)}")
@@ -57,11 +57,15 @@ def _unwrap(wrapped: bytes) -> bytes:
 async def _load_or_create_dek(session: AsyncSession, tenant_id: UUID) -> bytes:
     """Get the tenant's DEK, generating + storing it on first use."""
     row = (
-        await session.execute(
-            text("SELECT dek_wrapped FROM tenants WHERE id = :t"),
-            {"t": str(tenant_id)},
+        (
+            await session.execute(
+                text("SELECT dek_wrapped FROM tenants WHERE id = :t"),
+                {"t": str(tenant_id)},
+            )
         )
-    ).mappings().one_or_none()
+        .mappings()
+        .one_or_none()
+    )
     if row is None:
         raise CryptoError(f"tenant {tenant_id} not found")
     if row["dek_wrapped"]:

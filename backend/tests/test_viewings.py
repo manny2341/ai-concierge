@@ -1,11 +1,11 @@
 """Phase 9 acceptance gate:
-   guest → viewing request → manager email → confirm → guest email with ICS.
+guest → viewing request → manager email → confirm → guest email with ICS.
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -16,11 +16,14 @@ from app.services.ics import build_viewing_ics
 
 async def _signup(client: AsyncClient) -> tuple[str, str]:
     unique = uuid.uuid4().hex[:6]
-    r = await client.post("/api/v1/auth/signup", json={
-        "email": f"viewowner-{unique}@example.com",
-        "password": "correct-horse-battery-staple",
-        "workspace_name": f"View {unique}",
-    })
+    r = await client.post(
+        "/api/v1/auth/signup",
+        json={
+            "email": f"viewowner-{unique}@example.com",
+            "password": "correct-horse-battery-staple",
+            "workspace_name": f"View {unique}",
+        },
+    )
     assert r.status_code == 201
     token = r.json()["token"]["access_token"]
     tenant = await client.get(
@@ -36,15 +39,24 @@ def _h(token: str) -> dict[str, str]:
 async def _seed_property_and_room(client: AsyncClient, token: str) -> tuple[str, str]:
     prop = await client.post(
         "/api/v1/properties",
-        json={"name": "Viewing House", "type": "student", "city": "Bradford",
-              "address_line1": "12 High Street", "postcode": "BD1 1AA"},
+        json={
+            "name": "Viewing House",
+            "type": "student",
+            "city": "Bradford",
+            "address_line1": "12 High Street",
+            "postcode": "BD1 1AA",
+        },
         headers=_h(token),
     )
     pid = prop.json()["id"]
     room = await client.post(
         f"/api/v1/properties/{pid}/rooms",
-        json={"name": "Room 204", "room_type": "en_suite", "price_amount": "149",
-              "price_period": "week"},
+        json={
+            "name": "Room 204",
+            "room_type": "en_suite",
+            "price_amount": "149",
+            "price_period": "week",
+        },
         headers=_h(token),
     )
     return pid, room.json()["id"]
@@ -62,7 +74,7 @@ async def test_full_viewing_flow(client: AsyncClient) -> None:
     # Guest opens chat session, then submits a viewing request from the widget.
     session = (await client.post("/api/v1/chat/session", json={"tenant_slug": slug})).json()
 
-    preferred = (datetime.now(tz=timezone.utc) + timedelta(days=3, hours=2)).replace(microsecond=0)
+    preferred = (datetime.now(tz=UTC) + timedelta(days=3, hours=2)).replace(microsecond=0)
     r = await client.post(
         f"/api/v1/chat/{session['session_id']}/viewings",
         json={
@@ -127,7 +139,7 @@ async def test_decline_flow_sends_apology_no_ics(client: AsyncClient) -> None:
         f"/api/v1/chat/{session['session_id']}/viewings",
         json={
             "room_id": room_id,
-            "preferred_datetime": (datetime.now(tz=timezone.utc) + timedelta(days=1)).isoformat(),
+            "preferred_datetime": (datetime.now(tz=UTC) + timedelta(days=1)).isoformat(),
             "guest_email": "decline@example.com",
             "guest_name": "Decline Test",
         },
@@ -160,7 +172,7 @@ async def test_viewing_tenant_isolation(client: AsyncClient) -> None:
         f"/api/v1/chat/{session['session_id']}/viewings",
         json={
             "room_id": room_id,
-            "preferred_datetime": (datetime.now(tz=timezone.utc) + timedelta(days=1)).isoformat(),
+            "preferred_datetime": (datetime.now(tz=UTC) + timedelta(days=1)).isoformat(),
             "guest_email": "iso@example.com",
         },
         headers={"X-Chat-Session-Token": session["session_token"]},
@@ -180,16 +192,22 @@ def test_ics_builder_is_well_formed() -> None:
         tenant_name="Steady Manor",
         room_name="Room 204",
         property_name="Bradford House",
-        start=datetime(2026, 9, 5, 15, 0, tzinfo=timezone.utc),
+        start=datetime(2026, 9, 5, 15, 0, tzinfo=UTC),
         organizer_email="host@example.com",
         guest_name="Steady Manny",
         location="12 High Street, Bradford",
     )
     body = ics.decode()
     for required in (
-        "BEGIN:VCALENDAR", "PRODID:", "VERSION:2.0", "BEGIN:VEVENT",
-        "DTSTART:20260905T150000Z", "DTEND:20260905T153000Z",
+        "BEGIN:VCALENDAR",
+        "PRODID:",
+        "VERSION:2.0",
+        "BEGIN:VEVENT",
+        "DTSTART:20260905T150000Z",
+        "DTEND:20260905T153000Z",
         "SUMMARY:Viewing: Room 204 at Bradford House",
-        "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR",
+        "STATUS:CONFIRMED",
+        "END:VEVENT",
+        "END:VCALENDAR",
     ):
         assert required in body, f"missing: {required!r}\n\n{body}"

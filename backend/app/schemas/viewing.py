@@ -6,6 +6,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 class PublicViewingRequestCreate(BaseModel):
     """Submitted from the widget after the guest clicks 'Request viewing'."""
+
     room_id: UUID
     preferred_datetime: datetime
     alternate_datetime: datetime | None = None

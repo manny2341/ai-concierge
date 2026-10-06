@@ -13,11 +13,10 @@ Both modes produce the same `TokenClaims` shape downstream.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import Any
 
-import httpx
 import jwt
 from jwt import PyJWKClient
 from pydantic import BaseModel
@@ -49,10 +48,12 @@ def _jwks_client() -> PyJWKClient:
 def issue_dev_token(*, user_id: str, email: str, ttl_minutes: int | None = None) -> str:
     """Create a signed dev-mode JWT. Fails loudly in Supabase mode."""
     if _is_supabase_mode():
-        raise RuntimeError("issue_dev_token called in Supabase mode — tokens must come from Supabase")
+        raise RuntimeError(
+            "issue_dev_token called in Supabase mode — tokens must come from Supabase"
+        )
 
     settings = get_settings()
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     exp = now + timedelta(minutes=ttl_minutes or settings.dev_jwt_ttl_minutes)
 
     payload: dict[str, Any] = {

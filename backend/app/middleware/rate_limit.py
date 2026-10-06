@@ -26,8 +26,8 @@ _log = get_logger("rate_limit")
 
 @dataclass
 class Rule:
-    prefix: str            # path prefix this rule applies to
-    per_ip_per_min: int    # ceiling per IP + minute
+    prefix: str  # path prefix this rule applies to
+    per_ip_per_min: int  # ceiling per IP + minute
     per_token_per_min: int | None = None  # optional tighter ceiling per session token
 
 
@@ -43,16 +43,18 @@ _RULES: list[Rule] = [
 
 
 class _RedisPool:
-    _client: redis_async.Redis | None = None
+    _client: redis_async.Redis[bytes] | None = None
 
     @classmethod
-    async def get(cls) -> redis_async.Redis | None:
+    async def get(cls) -> redis_async.Redis[bytes] | None:
         if cls._client is None:
             try:
                 cls._client = redis_async.from_url(
-                    str(get_settings().redis_url), encoding="utf-8", decode_responses=False,
+                    str(get_settings().redis_url),
+                    encoding="utf-8",
+                    decode_responses=False,
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:
                 return None
         return cls._client
 
@@ -75,7 +77,7 @@ async def _bump(key: str, limit: int) -> bool:
         pipe.incr(key)
         pipe.expire(key, 60)
         count, _ = await pipe.execute()
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         _log.warning("rate_limit.redis_error", key=key, error=str(e))
         return True
     return int(count) <= limit

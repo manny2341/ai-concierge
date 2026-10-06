@@ -8,7 +8,7 @@ ResendEmailer takes over transparently.
 from __future__ import annotations
 
 from app.config import get_settings
-from app.services.email.base import Emailer, EmailAttachment, EmailMessage
+from app.services.email.base import EmailAttachment, Emailer, EmailMessage
 from app.services.email.mock import MockEmailer, outbox
 
 _provider: Emailer | None = None
@@ -34,9 +34,9 @@ def get_emailer() -> Emailer:
 
 
 __all__ = [
-    "Emailer",
     "EmailAttachment",
     "EmailMessage",
+    "Emailer",
     "MockEmailer",
     "get_emailer",
     "outbox",

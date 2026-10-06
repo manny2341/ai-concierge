@@ -10,10 +10,11 @@ Authenticated dashboard:
 
 from __future__ import annotations
 
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import TenantContext, get_db_tenant_scoped, require_role, require_tenant
@@ -32,18 +33,24 @@ chat_viewings_router = APIRouter(prefix="/chat", tags=["viewings"])
 viewings_router = APIRouter(prefix="/viewings", tags=["viewings"])
 
 
-async def _to_read(row: dict, tenant_id: UUID) -> ViewingRead:
+async def _to_read(row: dict[str, Any], tenant_id: UUID) -> ViewingRead:
     email = ""
     phone = None
     if row.get("email_encrypted"):
         async with AsyncSessionLocal() as s:
             email = await decrypt_for_tenant(
-                s, tenant_id, bytes(row["email_encrypted"]), aad=b"guest.email",
+                s,
+                tenant_id,
+                bytes(row["email_encrypted"]),
+                aad=b"guest.email",
             )
     if row.get("phone_encrypted"):
         async with AsyncSessionLocal() as s:
             phone = await decrypt_for_tenant(
-                s, tenant_id, bytes(row["phone_encrypted"]), aad=b"guest.phone",
+                s,
+                tenant_id,
+                bytes(row["phone_encrypted"]),
+                aad=b"guest.phone",
             )
     return ViewingRead(
         id=row["id"],
@@ -104,13 +111,11 @@ async def create_viewing_from_chat(
 
     # Return the row.
     async with AsyncSessionLocal() as session:
-        await session.execute(
-            text(f"SET LOCAL app.current_tenant_id = '{tenant_id}'")
-        )
+        await session.execute(text(f"SET LOCAL app.current_tenant_id = '{tenant_id}'"))
         row = (
-            await session.execute(
-                text(
-                    """
+            (
+                await session.execute(
+                    text("""
                     SELECT
                         v.id, v.room_id, v.preferred_datetime, v.alternate_datetime,
                         v.status, v.notes, v.confirmed_by, v.confirmed_at, v.created_at,
@@ -122,19 +127,20 @@ async def create_viewing_from_chat(
                     JOIN properties p ON p.id = r.property_id
                     JOIN guests g ON g.id = v.guest_id
                     WHERE v.id = :id
-                    """
-                ),
-                {"id": str(viewing_id)},
+                    """),
+                    {"id": str(viewing_id)},
+                )
             )
-        ).mappings().one()
+            .mappings()
+            .one()
+        )
     return await _to_read(dict(row), tenant_id)
 
 
 # ─── Dashboard ────────────────────────────────────────────────────────────────
 
 
-_LIST_SQL = text(
-    """
+_LIST_SQL = text("""
     SELECT
         v.id, v.room_id, v.preferred_datetime, v.alternate_datetime,
         v.status, v.notes, v.confirmed_by, v.confirmed_at, v.created_at,
@@ -146,8 +152,7 @@ _LIST_SQL = text(
     JOIN properties p ON p.id = r.property_id
     JOIN guests g ON g.id = v.guest_id
     ORDER BY v.preferred_datetime DESC
-    """
-)
+    """)
 
 
 @viewings_router.get("", response_model=list[ViewingRead])
@@ -167,23 +172,31 @@ async def update_viewing(
     db: AsyncSession = Depends(get_db_tenant_scoped),
 ) -> ViewingRead:
     exists = (
-        await db.execute(
-            text("SELECT id FROM viewing_requests WHERE id = :id"),
-            {"id": str(viewing_id)},
+        (
+            await db.execute(
+                text("SELECT id FROM viewing_requests WHERE id = :id"),
+                {"id": str(viewing_id)},
+            )
         )
-    ).mappings().one_or_none()
+        .mappings()
+        .one_or_none()
+    )
     if exists is None:
         raise HTTPException(status_code=404, detail="viewing not found")
 
     tenant_name_row = (
-        await db.execute(
-            text("SELECT name FROM tenants WHERE id = :t"),
-            {"t": str(ctx.tenant_id)},
+        (
+            await db.execute(
+                text("SELECT name FROM tenants WHERE id = :t"),
+                {"t": str(ctx.tenant_id)},
+            )
         )
-    ).mappings().one()
+        .mappings()
+        .one()
+    )
 
     # Delegate the update + email side-effects to the service.
-    updated = await viewings_service.update_viewing_status(
+    await viewings_service.update_viewing_status(
         viewing_id=viewing_id,
         tenant_id=ctx.tenant_id,
         tenant_name=tenant_name_row["name"],
@@ -205,13 +218,11 @@ async def update_viewing(
 
     # Re-fetch to include property_id and joined room/property fields.
     async with AsyncSessionLocal() as session:
-        await session.execute(
-            text(f"SET LOCAL app.current_tenant_id = '{ctx.tenant_id}'")
-        )
+        await session.execute(text(f"SET LOCAL app.current_tenant_id = '{ctx.tenant_id}'"))
         row = (
-            await session.execute(
-                text(
-                    """
+            (
+                await session.execute(
+                    text("""
                     SELECT
                         v.id, v.room_id, v.preferred_datetime, v.alternate_datetime,
                         v.status, v.notes, v.confirmed_by, v.confirmed_at, v.created_at,
@@ -223,9 +234,11 @@ async def update_viewing(
                     JOIN properties p ON p.id = r.property_id
                     JOIN guests g ON g.id = v.guest_id
                     WHERE v.id = :id
-                    """
-                ),
-                {"id": str(viewing_id)},
+                    """),
+                    {"id": str(viewing_id)},
+                )
             )
-        ).mappings().one()
+            .mappings()
+            .one()
+        )
     return await _to_read(dict(row), ctx.tenant_id)

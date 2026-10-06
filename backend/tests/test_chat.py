@@ -115,9 +115,7 @@ async def test_public_session_and_multi_turn(client: AsyncClient) -> None:
     assert conv_summary["message_count"] == 16, conv_summary
     assert conv_summary["preferences"]["budget_max"] == 900
 
-    detail = await client.get(
-        f"/api/v1/conversations/{sid}", headers=_hdr(owner_token)
-    )
+    detail = await client.get(f"/api/v1/conversations/{sid}", headers=_hdr(owner_token))
     assert detail.status_code == 200
     body = detail.json()
     assert len(body["messages"]) == 16
@@ -151,9 +149,7 @@ async def test_message_endpoint_requires_valid_token(client: AsyncClient) -> Non
     session = (await client.post("/api/v1/chat/session", json={"tenant_slug": slug})).json()
 
     # Missing header.
-    r = await client.post(
-        f"/api/v1/chat/{session['session_id']}/message", json={"content": "hi"}
-    )
+    r = await client.post(f"/api/v1/chat/{session['session_id']}/message", json={"content": "hi"})
     assert r.status_code == 401
 
     # Wrong token.

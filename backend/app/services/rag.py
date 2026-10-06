@@ -45,8 +45,7 @@ async def search(
 
     # pgvector's `<=>` = cosine distance (0 = identical). We convert to a
     # similarity score (1 = identical) so scores read intuitively.
-    sql = text(
-        """
+    sql = text("""
         SELECT
             c.id                                  AS chunk_id,
             c.document_id                         AS document_id,
@@ -65,15 +64,14 @@ async def search(
           )
         ORDER BY c.embedding <=> :qvec
         LIMIT :limit
-        """
-    ).bindparams(
+        """).bindparams(
         bindparam("qvec", type_=Vector(len(vec))),
         bindparam("pid"),
         bindparam("limit"),
     )
     rows = (
-        await db.execute(sql, {"qvec": vec, "pid": property_id, "limit": limit})
-    ).mappings().all()
+        (await db.execute(sql, {"qvec": vec, "pid": property_id, "limit": limit})).mappings().all()
+    )
 
     return [
         RetrievedChunk(

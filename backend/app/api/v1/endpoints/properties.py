@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -132,9 +132,7 @@ async def update_property(
 ) -> PropertyRead:
     prop = (
         await db.execute(
-            select(Property).where(
-                Property.id == property_id, Property.deleted_at.is_(None)
-            )
+            select(Property).where(Property.id == property_id, Property.deleted_at.is_(None))
         )
     ).scalar_one_or_none()
     if prop is None:
@@ -178,14 +176,12 @@ async def delete_property(
 ) -> None:
     prop = (
         await db.execute(
-            select(Property).where(
-                Property.id == property_id, Property.deleted_at.is_(None)
-            )
+            select(Property).where(Property.id == property_id, Property.deleted_at.is_(None))
         )
     ).scalar_one_or_none()
     if prop is None:
         raise HTTPException(status_code=404, detail="property not found")
-    prop.deleted_at = datetime.now(tz=timezone.utc)
+    prop.deleted_at = datetime.now(tz=UTC)
 
     await db.flush()
     await write_audit(

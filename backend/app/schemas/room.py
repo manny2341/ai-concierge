@@ -8,9 +8,7 @@ from pydantic import BaseModel, Field
 
 class RoomBase(BaseModel):
     name: str = Field(min_length=1, max_length=128)
-    room_type: str = Field(
-        pattern="^(single|double|studio|en_suite|shared|1_bed|2_bed|3_bed)$"
-    )
+    room_type: str = Field(pattern="^(single|double|studio|en_suite|shared|1_bed|2_bed|3_bed)$")
     price_amount: Decimal = Field(gt=0)
     price_currency: str = Field(default="GBP", min_length=3, max_length=3)
     price_period: str = Field(pattern="^(week|month|night)$")

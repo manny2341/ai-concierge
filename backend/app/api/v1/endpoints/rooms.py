@@ -6,10 +6,10 @@ at /rooms/{room_id} for read/update/delete/upload once the id is known.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,9 +27,7 @@ WRITE_ROLES = ("owner", "manager")
 
 async def _load_facility_ids(db: AsyncSession, room_id: UUID) -> list[UUID]:
     rows = (
-        await db.execute(
-            select(RoomFacility.facility_id).where(RoomFacility.room_id == room_id)
-        )
+        await db.execute(select(RoomFacility.facility_id).where(RoomFacility.room_id == room_id))
     ).all()
     return [r[0] for r in rows]
 
@@ -60,9 +58,7 @@ def _to_read(room: Room, facility_ids: list[UUID]) -> RoomRead:
 
 async def _get_room(db: AsyncSession, room_id: UUID) -> Room:
     room = (
-        await db.execute(
-            select(Room).where(Room.id == room_id, Room.deleted_at.is_(None))
-        )
+        await db.execute(select(Room).where(Room.id == room_id, Room.deleted_at.is_(None)))
     ).scalar_one_or_none()
     if room is None:
         raise HTTPException(status_code=404, detail="room not found")
@@ -72,9 +68,7 @@ async def _get_room(db: AsyncSession, room_id: UUID) -> Room:
 async def _ensure_property(db: AsyncSession, property_id: UUID) -> None:
     exists = (
         await db.execute(
-            select(Property.id).where(
-                Property.id == property_id, Property.deleted_at.is_(None)
-            )
+            select(Property.id).where(Property.id == property_id, Property.deleted_at.is_(None))
         )
     ).scalar_one_or_none()
     if exists is None:
@@ -92,12 +86,16 @@ async def list_rooms(
 ) -> list[RoomRead]:
     await _ensure_property(db, property_id)
     rows = (
-        await db.execute(
-            select(Room)
-            .where(Room.property_id == property_id, Room.deleted_at.is_(None))
-            .order_by(Room.created_at)
+        (
+            await db.execute(
+                select(Room)
+                .where(Room.property_id == property_id, Room.deleted_at.is_(None))
+                .order_by(Room.created_at)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [_to_read(room, await _load_facility_ids(db, room.id)) for room in rows]
 
 
@@ -201,7 +199,10 @@ async def update_room(
         action="room.update",
         entity_type="room",
         entity_id=room.id,
-        diff={"changed": changes, **({"facility_ids": facility_ids} if facility_ids is not None else {})},
+        diff={
+            "changed": changes,
+            **({"facility_ids": facility_ids} if facility_ids is not None else {}),
+        },
     )
     await db.commit()
     return _to_read(room, current_facility_ids)
@@ -214,7 +215,7 @@ async def delete_room(
     db: AsyncSession = Depends(get_db_tenant_scoped),
 ) -> None:
     room = await _get_room(db, room_id)
-    room.deleted_at = datetime.now(tz=timezone.utc)
+    room.deleted_at = datetime.now(tz=UTC)
     await db.flush()
     await write_audit(
         db,

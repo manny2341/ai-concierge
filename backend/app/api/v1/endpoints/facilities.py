@@ -19,16 +19,24 @@ async def list_facilities(
     db: AsyncSession = Depends(get_db_tenant_scoped),
 ) -> list[FacilityRead]:
     rows = (
-        await db.execute(
-            select(Facility)
-            .where(or_(Facility.tenant_id.is_(None), Facility.tenant_id == ctx.tenant_id))
-            .order_by(Facility.category.nulls_last(), Facility.label)
+        (
+            await db.execute(
+                select(Facility)
+                .where(or_(Facility.tenant_id.is_(None), Facility.tenant_id == ctx.tenant_id))
+                .order_by(Facility.category.nulls_last(), Facility.label)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [
         FacilityRead(
-            id=f.id, tenant_id=f.tenant_id, key=f.key, label=f.label,
-            category=f.category, icon=f.icon,
+            id=f.id,
+            tenant_id=f.tenant_id,
+            key=f.key,
+            label=f.label,
+            category=f.category,
+            icon=f.icon,
         )
         for f in rows
     ]

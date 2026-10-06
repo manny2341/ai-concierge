@@ -10,12 +10,11 @@ from app.services.recommendations.scoring import (
     score_availability,
     score_budget,
     score_facilities,
-    score_location,
     score_lifestyle,
+    score_location,
     score_room,
     score_room_type,
 )
-
 
 # ─── Budget ──────────────────────────────────────────────────────────────────
 

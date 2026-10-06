@@ -9,11 +9,8 @@ from __future__ import annotations
 
 import uuid
 from typing import Any
-from urllib.parse import quote
 
-import pytest
 from httpx import AsyncClient
-
 
 # ─── Test inventory ──────────────────────────────────────────────────────────
 
@@ -22,74 +19,99 @@ ROOMS: list[dict[str, Any]] = [
     # (name, room_type, price, city, facilities, description)
     {
         "name": "Bronze Studio A",
-        "room_type": "studio", "price": "179",
+        "room_type": "studio",
+        "price": "179",
         "facilities": ["wifi", "en_suite", "study_desk", "kitchen_private"],
         "description": "Compact studio with private kitchen and study desk.",
     },
     {
         "name": "Silver En-suite B",
-        "room_type": "en_suite", "price": "149",
+        "room_type": "en_suite",
+        "price": "149",
         "facilities": ["wifi", "en_suite", "study_desk", "kitchen_shared"],
         "description": "En-suite with a shared kitchen — sociable but focused.",
     },
     {
         "name": "Silent Floor Single C",
-        "room_type": "single", "price": "129",
+        "room_type": "single",
+        "price": "129",
         "facilities": ["wifi", "study_desk", "silent_floor", "study_area"],
         "description": "Quiet single room on the silent study floor.",
     },
     {
         "name": "Gold Studio D",
-        "room_type": "studio", "price": "219",
-        "facilities": ["wifi", "high_speed_wifi", "en_suite", "study_desk", "kitchen_private", "balcony"],
+        "room_type": "studio",
+        "price": "219",
+        "facilities": [
+            "wifi",
+            "high_speed_wifi",
+            "en_suite",
+            "study_desk",
+            "kitchen_private",
+            "balcony",
+        ],
         "description": "Premium studio with balcony and private kitchen.",
     },
     {
         "name": "Accessible Studio E",
-        "room_type": "studio", "price": "189",
+        "room_type": "studio",
+        "price": "189",
         "facilities": ["wifi", "en_suite", "wheelchair_accessible", "kitchen_private"],
         "description": "Fully step-free studio with private kitchen.",
     },
     {
         "name": "Twin Share F",
-        "room_type": "shared", "price": "109",
+        "room_type": "shared",
+        "price": "109",
         "facilities": ["wifi", "study_desk", "kitchen_shared"],
         "description": "Twin shared room — the cheapest option.",
     },
     {
         "name": "Rooftop Studio G",
-        "room_type": "studio", "price": "239",
+        "room_type": "studio",
+        "price": "239",
         "facilities": ["wifi", "en_suite", "study_desk", "terrace", "gym", "high_speed_wifi"],
         "description": "Top-floor studio with rooftop terrace access and on-site gym.",
     },
     {
         "name": "Deluxe En-suite H",
-        "room_type": "en_suite", "price": "189",
+        "room_type": "en_suite",
+        "price": "189",
         "facilities": ["wifi", "en_suite", "study_desk", "gym", "kitchen_shared"],
         "description": "En-suite with on-site gym.",
     },
     {
         "name": "Standard En-suite I",
-        "room_type": "en_suite", "price": "159",
+        "room_type": "en_suite",
+        "price": "159",
         "facilities": ["wifi", "en_suite", "study_desk", "kitchen_shared"],
         "description": "Standard en-suite with shared kitchen.",
     },
     {
         "name": "Silent Single J",
-        "room_type": "single", "price": "139",
+        "room_type": "single",
+        "price": "139",
         "facilities": ["wifi", "silent_floor", "study_desk", "bookable_pods"],
         "description": "Silent floor single with bookable study pods.",
     },
     {
         "name": "Two-Bed Flat K",
-        "room_type": "2_bed", "price": "299",
+        "room_type": "2_bed",
+        "price": "299",
         "facilities": ["wifi", "en_suite", "kitchen_private", "gym", "high_speed_wifi"],
         "description": "Two-bed flat with private kitchen and gym.",
     },
     {
         "name": "Ground Floor Studio L",
-        "room_type": "studio", "price": "175",
-        "facilities": ["wifi", "en_suite", "wheelchair_accessible", "kitchen_private", "study_desk"],
+        "room_type": "studio",
+        "price": "175",
+        "facilities": [
+            "wifi",
+            "en_suite",
+            "wheelchair_accessible",
+            "kitchen_private",
+            "study_desk",
+        ],
         "description": "Ground floor step-free studio.",
     },
 ]
@@ -105,30 +127,47 @@ GOLDEN: list[tuple[dict[str, Any], str]] = [
     ({"budget_max": 120, "budget_period": "week"}, "Twin Share F"),
     ({"budget_max": 130, "room_type": "single"}, "Silent Floor Single C"),
     ({"budget_max": 300, "room_type": "2_bed"}, "Two-Bed Flat K"),
-
     # Room-type driven.
     ({"budget_max": 200, "room_type": "studio"}, "Bronze Studio A"),
     ({"budget_max": 250, "room_type": "studio", "facilities": ["balcony"]}, "Gold Studio D"),
-    ({"budget_max": 300, "room_type": "studio", "facilities": ["terrace", "gym"]}, "Rooftop Studio G"),
+    (
+        {"budget_max": 300, "room_type": "studio", "facilities": ["terrace", "gym"]},
+        "Rooftop Studio G",
+    ),
     ({"budget_max": 200, "room_type": "en_suite"}, "Silver En-suite B"),
-
     # Facility-driven.
     ({"budget_max": 300, "facilities": ["gym", "high_speed_wifi"]}, "Rooftop Studio G"),
     ({"budget_max": 250, "facilities": ["gym"], "room_type": "en_suite"}, "Deluxe En-suite H"),
     ({"budget_max": 200, "facilities": ["silent_floor", "study_desk"]}, "Silent Floor Single C"),
     ({"budget_max": 200, "facilities": ["bookable_pods"]}, "Silent Single J"),
-    ({"budget_max": 200, "facilities": ["wheelchair_accessible"], "room_type": "studio"}, "Ground Floor Studio L"),
-    ({"budget_max": 250, "facilities": ["wheelchair_accessible", "kitchen_private"]}, "Accessible Studio E"),
-
+    (
+        {"budget_max": 200, "facilities": ["wheelchair_accessible"], "room_type": "studio"},
+        "Ground Floor Studio L",
+    ),
+    (
+        {"budget_max": 250, "facilities": ["wheelchair_accessible", "kitchen_private"]},
+        "Accessible Studio E",
+    ),
     # Lifestyle-driven.
     ({"budget_max": 200, "lifestyle": ["quiet", "study"]}, "Silent Floor Single C"),
     ({"budget_max": 250, "lifestyle": ["fitness"], "room_type": "en_suite"}, "Deluxe En-suite H"),
-
     # Multiple dimensions blended.
-    ({"budget_max": 200, "room_type": "studio", "facilities": ["kitchen_private"]}, "Bronze Studio A"),
-    ({"budget_max": 200, "room_type": "en_suite", "facilities": ["kitchen_shared"]}, "Silver En-suite B"),
-    ({"budget_max": 220, "room_type": "studio", "facilities": ["balcony", "high_speed_wifi"]}, "Gold Studio D"),
-    ({"budget_max": 190, "room_type": "studio", "facilities": ["wheelchair_accessible"]}, "Ground Floor Studio L"),
+    (
+        {"budget_max": 200, "room_type": "studio", "facilities": ["kitchen_private"]},
+        "Bronze Studio A",
+    ),
+    (
+        {"budget_max": 200, "room_type": "en_suite", "facilities": ["kitchen_shared"]},
+        "Silver En-suite B",
+    ),
+    (
+        {"budget_max": 220, "room_type": "studio", "facilities": ["balcony", "high_speed_wifi"]},
+        "Gold Studio D",
+    ),
+    (
+        {"budget_max": 190, "room_type": "studio", "facilities": ["wheelchair_accessible"]},
+        "Ground Floor Studio L",
+    ),
     ({"budget_max": 200, "room_type": "en_suite", "facilities": ["gym"]}, "Deluxe En-suite H"),
 ]
 
@@ -138,14 +177,19 @@ GOLDEN: list[tuple[dict[str, Any], str]] = [
 
 async def _signup(client: AsyncClient) -> tuple[str, str, str]:
     unique = uuid.uuid4().hex[:6]
-    r = await client.post("/api/v1/auth/signup", json={
-        "email": f"reco-{unique}@example.com",
-        "password": "correct-horse-battery-staple",
-        "workspace_name": f"Reco {unique}",
-    })
+    r = await client.post(
+        "/api/v1/auth/signup",
+        json={
+            "email": f"reco-{unique}@example.com",
+            "password": "correct-horse-battery-staple",
+            "workspace_name": f"Reco {unique}",
+        },
+    )
     assert r.status_code == 201
     token = r.json()["token"]["access_token"]
-    tenant = await client.get("/api/v1/tenants/current", headers={"Authorization": f"Bearer {token}"})
+    tenant = await client.get(
+        "/api/v1/tenants/current", headers={"Authorization": f"Bearer {token}"}
+    )
     slug = tenant.json()["slug"]
     return token, slug, tenant.json()["id"]
 
@@ -203,9 +247,7 @@ async def _seed_inventory(client: AsyncClient, token: str) -> dict[str, str]:
             "description": r["description"],
             "facility_ids": facility_ids,
         }
-        resp = await client.post(
-            f"/api/v1/properties/{pid}/rooms", json=body, headers=_h(token)
-        )
+        resp = await client.post(f"/api/v1/properties/{pid}/rooms", json=body, headers=_h(token))
         assert resp.status_code == 201, resp.text
         room_ids[r["name"]] = resp.json()["id"]
     return room_ids
@@ -216,7 +258,7 @@ async def _seed_inventory(client: AsyncClient, token: str) -> dict[str, str]:
 
 async def test_golden_set_hits_top_three(client: AsyncClient) -> None:
     token, _slug, _tid = await _signup(client)
-    room_ids = await _seed_inventory(client, token)
+    await _seed_inventory(client, token)
 
     correct = 0
     misses: list[tuple[dict[str, Any], str, list[str]]] = []
@@ -271,10 +313,16 @@ async def test_scoring_config_round_trip(client: AsyncClient) -> None:
     # Save custom weights.
     save = await client.put(
         "/api/v1/scoring-config",
-        json={"weights": {
-            "budget": 0.5, "room_type": 0.2, "facilities": 0.1,
-            "location": 0.1, "availability": 0.05, "lifestyle": 0.05,
-        }},
+        json={
+            "weights": {
+                "budget": 0.5,
+                "room_type": 0.2,
+                "facilities": 0.1,
+                "location": 0.1,
+                "availability": 0.05,
+                "lifestyle": 0.05,
+            }
+        },
         headers=_h(token),
     )
     assert save.status_code == 200

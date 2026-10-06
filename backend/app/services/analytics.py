@@ -7,7 +7,6 @@ Everything here is read-only. All queries assume the caller has already set
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -56,8 +55,7 @@ async def get_overview(db: AsyncSession) -> Overview:
     total_convs = await _scalar(db, "SELECT COUNT(*) FROM conversations")
     convs_7d = await _scalar(
         db,
-        "SELECT COUNT(*) FROM conversations "
-        "WHERE started_at >= now() - INTERVAL '7 days'",
+        "SELECT COUNT(*) FROM conversations " "WHERE started_at >= now() - INTERVAL '7 days'",
     )
     total_recs = await _scalar(db, "SELECT COUNT(*) FROM recommendations")
     viewings_pending = await _scalar(
@@ -66,9 +64,7 @@ async def get_overview(db: AsyncSession) -> Overview:
     viewings_confirmed = await _scalar(
         db, "SELECT COUNT(*) FROM viewing_requests WHERE status = 'confirmed'"
     )
-    avg_score = await _scalar(
-        db, "SELECT AVG(score) FROM recommendations"
-    )
+    avg_score = await _scalar(db, "SELECT AVG(score) FROM recommendations")
     avg_score_f = float(avg_score) if isinstance(avg_score, Decimal) else avg_score
 
     # ── Funnel: chats → chats-with-recommendations → viewings → confirmed
@@ -86,10 +82,7 @@ async def get_overview(db: AsyncSession) -> Overview:
     ]
 
     # ── Daily conversations, last 14 days.
-    rows = (
-        await db.execute(
-            text(
-                """
+    rows = (await db.execute(text("""
                 SELECT to_char(d::date, 'YYYY-MM-DD') AS day,
                        COUNT(c.id) AS n
                 FROM generate_series(
@@ -99,17 +92,11 @@ async def get_overview(db: AsyncSession) -> Overview:
                        ON date_trunc('day', c.started_at) = d
                 GROUP BY d
                 ORDER BY d
-                """
-            )
-        )
-    ).mappings().all()
+                """))).mappings().all()
     daily = [SeriesPoint(date=r["day"], count=int(r["n"] or 0)) for r in rows]
 
     # ── Top facilities across all conversation preferences.
-    fac_rows = (
-        await db.execute(
-            text(
-                """
+    fac_rows = (await db.execute(text("""
                 SELECT requested.k AS key, f.label AS label, COUNT(*) AS n
                 FROM (
                     SELECT
@@ -122,36 +109,27 @@ async def get_overview(db: AsyncSession) -> Overview:
                 GROUP BY requested.k, f.label
                 ORDER BY n DESC
                 LIMIT 8
-                """
-            )
-        )
-    ).mappings().all()
+                """))).mappings().all()
     top_facilities = [
         TopEntry(
-            key=r["key"], label=r["label"] or r["key"].replace("_", " ").title(),
+            key=r["key"],
+            label=r["label"] or r["key"].replace("_", " ").title(),
             count=int(r["n"] or 0),
         )
         for r in fac_rows
     ]
 
     # ── Top rooms recommended.
-    room_rows = (
-        await db.execute(
-            text(
-                """
+    room_rows = (await db.execute(text("""
                 SELECT r.id::text AS key, r.name AS label, COUNT(*) AS n
                 FROM recommendations rec
                 JOIN rooms r ON r.id = rec.room_id
                 GROUP BY r.id, r.name
                 ORDER BY n DESC
                 LIMIT 8
-                """
-            )
-        )
-    ).mappings().all()
+                """))).mappings().all()
     top_rooms = [
-        TopEntry(key=r["key"], label=r["label"], count=int(r["n"] or 0))
-        for r in room_rows
+        TopEntry(key=r["key"], label=r["label"], count=int(r["n"] or 0)) for r in room_rows
     ]
 
     return Overview(

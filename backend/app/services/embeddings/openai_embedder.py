@@ -6,8 +6,6 @@ requests (up to 100 inputs per call, per OpenAI limits).
 
 from __future__ import annotations
 
-from typing import cast
-
 from openai import AsyncOpenAI
 
 
@@ -30,5 +28,5 @@ class OpenAIEmbedder:
                 model=self._model,
                 input=texts[i : i + batch],
             )
-            out.extend(cast(list[float], item.embedding) for item in resp.data)
+            out.extend(item.embedding for item in resp.data)
         return out

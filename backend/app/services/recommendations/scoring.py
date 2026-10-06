@@ -40,7 +40,14 @@ _COMPATIBLE: dict[str, set[str]] = {
 # Lifestyle keys we can map onto observable facility signals.
 _LIFESTYLE_FACILITY_HINTS: dict[str, set[str]] = {
     "quiet": {"silent_floor", "study_area", "study_desk", "bookable_pods", "library"},
-    "study": {"study_desk", "study_area", "silent_floor", "bookable_pods", "high_speed_wifi", "library"},
+    "study": {
+        "study_desk",
+        "study_area",
+        "silent_floor",
+        "bookable_pods",
+        "high_speed_wifi",
+        "library",
+    },
     "social": {"cinema", "games_room", "pool_table", "common_room", "dining", "events", "cafe"},
     "fitness": {"gym", "yoga_studio", "sauna", "outdoor_space"},
     "wheelchair_accessible": {"wheelchair_accessible"},
@@ -124,8 +131,18 @@ _MONTH_TO_NUM: dict[str, int] = {
     m: i + 1
     for i, m in enumerate(
         (
-            "january", "february", "march", "april", "may", "june",
-            "july", "august", "september", "october", "november", "december",
+            "january",
+            "february",
+            "march",
+            "april",
+            "may",
+            "june",
+            "july",
+            "august",
+            "september",
+            "october",
+            "november",
+            "december",
         )
     )
 }
@@ -221,9 +238,7 @@ def score_room(
         room.get("available_until"),
         prefs.get("move_in_month"),
     )
-    ls = score_lifestyle(
-        room_facility_keys, room.get("description"), prefs.get("lifestyle") or []
-    )
+    ls = score_lifestyle(room_facility_keys, room.get("description"), prefs.get("lifestyle") or [])
 
     total = (
         w["budget"] * b
@@ -234,6 +249,11 @@ def score_room(
         + w["lifestyle"] * ls
     )
     return ScoreBreakdown(
-        budget=b, room_type=rt, facilities=f, location=loc,
-        availability=av, lifestyle=ls, total=total,
+        budget=b,
+        room_type=rt,
+        facilities=f,
+        location=loc,
+        availability=av,
+        lifestyle=ls,
+        total=total,
     )

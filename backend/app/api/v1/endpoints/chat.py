@@ -37,14 +37,16 @@ async def create_session(body: ChatSessionCreate) -> ChatSessionResponse:
 
     async with AsyncSessionLocal() as session:
         row = (
-            await session.execute(
-                text("SELECT name FROM tenants WHERE slug = :s"),
-                {"s": body.tenant_slug},
+            (
+                await session.execute(
+                    text("SELECT name FROM tenants WHERE slug = :s"),
+                    {"s": body.tenant_slug},
+                )
             )
-        ).mappings().one()
-    return ChatSessionResponse(
-        session_id=conv_id, session_token=token, tenant_name=row["name"]
-    )
+            .mappings()
+            .one()
+        )
+    return ChatSessionResponse(session_id=conv_id, session_token=token, tenant_name=row["name"])
 
 
 @router.post("/{session_id}/message")

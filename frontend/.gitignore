@@ -12,3 +12,6 @@ test-results
 .env.*.local
 !.env.example
 next-env.d.ts
+
+# TypeScript incremental build cache
+*.tsbuildinfo

@@ -104,16 +104,12 @@ async def test_search_isolates_tenants(client: AsyncClient) -> None:
 
     prop_a = await _create_property(client, tok_a, "A House")
     files = {"file": ("secret.txt", HOUSE_RULES.encode(), "text/plain")}
-    doc = (await client.post(
-        f"/api/v1/properties/{prop_a}/documents", files=files, headers=_h(tok_a)
-    )).json()
+    doc = (
+        await client.post(f"/api/v1/properties/{prop_a}/documents", files=files, headers=_h(tok_a))
+    ).json()
     await _embed_document_async(doc["id"], doc["tenant_id"])
 
-    a_hits = (
-        await client.get("/api/v1/rag/search", params={"q": "pet"}, headers=_h(tok_a))
-    ).json()
-    b_hits = (
-        await client.get("/api/v1/rag/search", params={"q": "pet"}, headers=_h(tok_b))
-    ).json()
+    a_hits = (await client.get("/api/v1/rag/search", params={"q": "pet"}, headers=_h(tok_a))).json()
+    b_hits = (await client.get("/api/v1/rag/search", params={"q": "pet"}, headers=_h(tok_b))).json()
     assert len(a_hits) > 0
     assert b_hits == [], "tenant B must not see tenant A's document chunks"

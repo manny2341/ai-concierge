@@ -21,14 +21,11 @@ export function Sidebar({ tenantName }: { tenantName: string }) {
         {NAV.map((n) => (
           <Link
             key={n.href}
-            href={n.stub ? "#" : n.href}
-            className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-secondary ${
-              n.stub ? "text-muted-foreground" : ""
-            }`}
+            href={n.href}
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-secondary"
           >
             <span aria-hidden>{n.icon}</span>
             <span>{n.label}</span>
-            {n.stub && <span className="ml-auto text-xs">soon</span>}
           </Link>
         ))}
       </nav>

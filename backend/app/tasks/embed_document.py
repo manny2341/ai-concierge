@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
@@ -31,16 +32,20 @@ async def _set_tenant(session: AsyncSession, tenant_id: str) -> None:
     await session.execute(text(f"SET LOCAL app.current_tenant_id = '{tenant_id}'"))
 
 
-async def _fetch_document(session: AsyncSession, document_id: UUID) -> dict | None:
+async def _fetch_document(session: AsyncSession, document_id: UUID) -> dict[str, Any] | None:
     row = (
-        await session.execute(
-            text(
-                "SELECT id, tenant_id, property_id, title, source_url, mime_type "
-                "FROM documents WHERE id = :id"
-            ),
-            {"id": str(document_id)},
+        (
+            await session.execute(
+                text(
+                    "SELECT id, tenant_id, property_id, title, source_url, mime_type "
+                    "FROM documents WHERE id = :id"
+                ),
+                {"id": str(document_id)},
+            )
         )
-    ).mappings().one_or_none()
+        .mappings()
+        .one_or_none()
+    )
     return dict(row) if row is not None else None
 
 
@@ -48,7 +53,7 @@ async def _update_status(
     session: AsyncSession,
     document_id: UUID,
     status: str,
-    metadata_extra: dict | None = None,
+    metadata_extra: dict[str, Any] | None = None,
 ) -> None:
     if metadata_extra:
         await session.execute(
@@ -132,7 +137,7 @@ async def _embed_document_async(document_id_str: str, tenant_id: str) -> None:
             text("DELETE FROM document_chunks WHERE document_id = :id"),
             {"id": str(document_id)},
         )
-        for idx, (chunk, vec) in enumerate(zip(chunks, vectors)):
+        for idx, (chunk, vec) in enumerate(zip(chunks, vectors, strict=True)):
             await session.execute(
                 text(
                     "INSERT INTO document_chunks "
@@ -153,7 +158,9 @@ async def _embed_document_async(document_id_str: str, tenant_id: str) -> None:
                 },
             )
         await _update_status(
-            session, document_id, "ready",
+            session,
+            document_id,
+            "ready",
             {"chunk_count": len(chunks), "embedder": embedder.name},
         )
         await session.commit()
@@ -165,7 +172,7 @@ async def _embed_document_async(document_id_str: str, tenant_id: str) -> None:
         )
 
 
-@celery_app.task(name="embed_document")
+@celery_app.task(name="embed_document")  # type: ignore[untyped-decorator]
 def embed_document(document_id: str, tenant_id: str) -> None:
     configure_logging()
     asyncio.run(_embed_document_async(document_id, tenant_id))

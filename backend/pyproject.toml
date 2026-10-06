@@ -73,7 +73,34 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "B", "W", "UP", "C4", "SIM", "RUF"]
-ignore = ["E501"]  # line length handled by black
+ignore = [
+    "E501",  # line length handled by black
+    # This codebase deliberately uses typographic characters in prose, docstrings
+    # and log messages (en dashes, ×, ·). Rewriting them to ASCII would degrade
+    # the text these rules exist to protect.
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection idiom is a function call in a default argument
+# (`user: AuthedUser = Depends(get_current_user)`). B008 exists to catch mutable
+# defaults evaluated once at import; these are declarative markers FastAPI reads
+# off the signature, so they are safe. Without this, B008 fires on every route.
+extend-immutable-calls = [
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Header",
+    "fastapi.Path",
+    "fastapi.Query",
+    "fastapi.Security",
+    # Our own RBAC dependency factory, always used as Depends(require_role(...)).
+    "app.auth.deps.require_role",
+]
 
 [tool.black]
 line-length = 100

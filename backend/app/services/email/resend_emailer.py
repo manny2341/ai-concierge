@@ -7,6 +7,7 @@ in the official SDK.
 from __future__ import annotations
 
 import base64
+from typing import Any
 
 import httpx
 
@@ -21,7 +22,7 @@ class ResendEmailer:
         self._default_from = default_from
 
     async def send(self, message: EmailMessage) -> str:
-        payload: dict = {
+        payload: dict[str, Any] = {
             "from": message.from_addr or self._default_from,
             "to": message.to,
             "subject": message.subject,

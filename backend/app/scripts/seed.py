@@ -114,9 +114,7 @@ async def seed() -> None:
 
         # ─── Demo tenant: Steady Manor
         existing_tenant = (
-            await session.execute(
-                text("SELECT id FROM tenants WHERE slug = 'steady-manor'")
-            )
+            await session.execute(text("SELECT id FROM tenants WHERE slug = 'steady-manor'"))
         ).scalar_one_or_none()
 
         if existing_tenant is not None:
@@ -160,7 +158,10 @@ async def seed() -> None:
                 INSERT INTO tenant_scoring_config (tenant_id, weights)
                 VALUES (:tid, CAST(:w AS jsonb))
             """),
-            {"tid": tenant_id, "w": '{"budget":0.30,"room_type":0.20,"facilities":0.20,"location":0.15,"availability":0.10,"lifestyle":0.05}'},
+            {
+                "tid": tenant_id,
+                "w": '{"budget":0.30,"room_type":0.20,"facilities":0.20,"location":0.15,"availability":0.10,"lifestyle":0.05}',
+            },
         )
 
         # ─── Two properties, six rooms each = twelve rooms
@@ -171,7 +172,7 @@ async def seed() -> None:
                 "city": "Bradford",
                 "postcode": "BD7 1DP",
                 "description": "Purpose-built student accommodation opposite the University of Bradford. "
-                               "Quiet study floors, on-site gym, and a resident-only cinema room.",
+                "Quiet study floors, on-site gym, and a resident-only cinema room.",
             },
             {
                 "id": uuid4(),
@@ -179,7 +180,7 @@ async def seed() -> None:
                 "city": "Leeds",
                 "postcode": "LS2 9JT",
                 "description": "Modern student residence in central Leeds. Rooftop terrace, gym, "
-                               "high-speed Wi-Fi, and 24/7 keycard access.",
+                "high-speed Wi-Fi, and 24/7 keycard access.",
             },
         ]
 
@@ -196,30 +197,160 @@ async def seed() -> None:
 
         room_defs = [
             # (property_index, name, room_type, price, size, floor, facilities_keys)
-            (0, "Bronze Studio A1", "studio", Decimal("179"), 18.0, 1,
-             ["wifi", "en_suite", "study_desk", "cleaning", "bills_included", "kitchen_private"]),
-            (0, "Silver En-suite B4", "en_suite", Decimal("149"), 14.5, 2,
-             ["wifi", "en_suite", "study_desk", "cleaning", "bills_included", "kitchen_shared"]),
-            (0, "Silent Floor Single C2", "single", Decimal("129"), 11.0, 3,
-             ["wifi", "shared_bathroom", "study_desk", "silent_floor", "study_area", "cleaning"]),
-            (0, "Gold Studio D1", "studio", Decimal("219"), 22.0, 4,
-             ["wifi", "high_speed_wifi", "en_suite", "study_desk", "kitchen_private", "balcony", "cleaning"]),
-            (0, "Accessible Studio E1", "studio", Decimal("189"), 24.0, 0,
-             ["wifi", "en_suite", "study_desk", "wheelchair_accessible", "kitchen_private", "cleaning"]),
-            (0, "Twin Share F2", "shared", Decimal("109"), 16.0, 2,
-             ["wifi", "shared_bathroom", "study_desk", "kitchen_shared", "cleaning"]),
-            (1, "Rooftop Studio 12A", "studio", Decimal("239"), 21.0, 12,
-             ["wifi", "high_speed_wifi", "en_suite", "study_desk", "terrace", "gym", "cleaning", "keycard_access"]),
-            (1, "Deluxe En-suite 8C", "en_suite", Decimal("189"), 15.0, 8,
-             ["wifi", "en_suite", "study_desk", "gym", "cleaning", "keycard_access", "kitchen_shared"]),
-            (1, "Standard En-suite 5B", "en_suite", Decimal("159"), 13.5, 5,
-             ["wifi", "en_suite", "study_desk", "cleaning", "keycard_access", "kitchen_shared"]),
-            (1, "Silent Study Single 3D", "single", Decimal("139"), 11.5, 3,
-             ["wifi", "shared_bathroom", "study_desk", "silent_floor", "bookable_pods", "cleaning"]),
-            (1, "Two-Bed Flat 7", "2_bed", Decimal("299"), 34.0, 7,
-             ["wifi", "en_suite", "kitchen_private", "cleaning", "keycard_access", "gym"]),
-            (1, "Ground Floor Studio 1B", "studio", Decimal("175"), 19.0, 0,
-             ["wifi", "en_suite", "study_desk", "wheelchair_accessible", "kitchen_private", "cleaning"]),
+            (
+                0,
+                "Bronze Studio A1",
+                "studio",
+                Decimal("179"),
+                18.0,
+                1,
+                ["wifi", "en_suite", "study_desk", "cleaning", "bills_included", "kitchen_private"],
+            ),
+            (
+                0,
+                "Silver En-suite B4",
+                "en_suite",
+                Decimal("149"),
+                14.5,
+                2,
+                ["wifi", "en_suite", "study_desk", "cleaning", "bills_included", "kitchen_shared"],
+            ),
+            (
+                0,
+                "Silent Floor Single C2",
+                "single",
+                Decimal("129"),
+                11.0,
+                3,
+                ["wifi", "shared_bathroom", "study_desk", "silent_floor", "study_area", "cleaning"],
+            ),
+            (
+                0,
+                "Gold Studio D1",
+                "studio",
+                Decimal("219"),
+                22.0,
+                4,
+                [
+                    "wifi",
+                    "high_speed_wifi",
+                    "en_suite",
+                    "study_desk",
+                    "kitchen_private",
+                    "balcony",
+                    "cleaning",
+                ],
+            ),
+            (
+                0,
+                "Accessible Studio E1",
+                "studio",
+                Decimal("189"),
+                24.0,
+                0,
+                [
+                    "wifi",
+                    "en_suite",
+                    "study_desk",
+                    "wheelchair_accessible",
+                    "kitchen_private",
+                    "cleaning",
+                ],
+            ),
+            (
+                0,
+                "Twin Share F2",
+                "shared",
+                Decimal("109"),
+                16.0,
+                2,
+                ["wifi", "shared_bathroom", "study_desk", "kitchen_shared", "cleaning"],
+            ),
+            (
+                1,
+                "Rooftop Studio 12A",
+                "studio",
+                Decimal("239"),
+                21.0,
+                12,
+                [
+                    "wifi",
+                    "high_speed_wifi",
+                    "en_suite",
+                    "study_desk",
+                    "terrace",
+                    "gym",
+                    "cleaning",
+                    "keycard_access",
+                ],
+            ),
+            (
+                1,
+                "Deluxe En-suite 8C",
+                "en_suite",
+                Decimal("189"),
+                15.0,
+                8,
+                [
+                    "wifi",
+                    "en_suite",
+                    "study_desk",
+                    "gym",
+                    "cleaning",
+                    "keycard_access",
+                    "kitchen_shared",
+                ],
+            ),
+            (
+                1,
+                "Standard En-suite 5B",
+                "en_suite",
+                Decimal("159"),
+                13.5,
+                5,
+                ["wifi", "en_suite", "study_desk", "cleaning", "keycard_access", "kitchen_shared"],
+            ),
+            (
+                1,
+                "Silent Study Single 3D",
+                "single",
+                Decimal("139"),
+                11.5,
+                3,
+                [
+                    "wifi",
+                    "shared_bathroom",
+                    "study_desk",
+                    "silent_floor",
+                    "bookable_pods",
+                    "cleaning",
+                ],
+            ),
+            (
+                1,
+                "Two-Bed Flat 7",
+                "2_bed",
+                Decimal("299"),
+                34.0,
+                7,
+                ["wifi", "en_suite", "kitchen_private", "cleaning", "keycard_access", "gym"],
+            ),
+            (
+                1,
+                "Ground Floor Studio 1B",
+                "studio",
+                Decimal("175"),
+                19.0,
+                0,
+                [
+                    "wifi",
+                    "en_suite",
+                    "study_desk",
+                    "wheelchair_accessible",
+                    "kitchen_private",
+                    "cleaning",
+                ],
+            ),
         ]
 
         today = date.today()

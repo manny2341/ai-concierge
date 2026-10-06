@@ -1,5 +1,6 @@
 import logging
 import sys
+from typing import cast
 
 import structlog
 
@@ -40,4 +41,4 @@ def configure_logging() -> None:
 
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
-    return structlog.get_logger(name)  # type: ignore[return-value]
+    return cast(structlog.stdlib.BoundLogger, structlog.get_logger(name))

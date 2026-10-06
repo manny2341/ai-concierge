@@ -21,7 +21,7 @@ async def health(db: AsyncSession = Depends(get_db)) -> HealthResponse:
     try:
         await db.execute(text("SELECT 1"))
         checks["database"] = "ok"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         checks["database"] = f"error: {exc.__class__.__name__}"
 
     status = "ok" if all(v == "ok" for v in checks.values()) else "degraded"

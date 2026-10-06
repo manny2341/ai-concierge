@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
@@ -51,18 +51,20 @@ async def _set_tenant(session: AsyncSession, tenant_id: UUID) -> None:
     await session.execute(text(f"SET LOCAL app.current_tenant_id = '{tenant_id}'"))
 
 
-async def _load_conversation(
-    session: AsyncSession, conversation_id: UUID
-) -> dict | None:
+async def _load_conversation(session: AsyncSession, conversation_id: UUID) -> dict[str, Any] | None:
     row = (
-        await session.execute(
-            text(
-                "SELECT id, tenant_id, session_token, preferences, status "
-                "FROM conversations WHERE id = :id"
-            ),
-            {"id": str(conversation_id)},
+        (
+            await session.execute(
+                text(
+                    "SELECT id, tenant_id, session_token, preferences, status "
+                    "FROM conversations WHERE id = :id"
+                ),
+                {"id": str(conversation_id)},
+            )
         )
-    ).mappings().one_or_none()
+        .mappings()
+        .one_or_none()
+    )
     return dict(row) if row else None
 
 
@@ -70,26 +72,34 @@ async def _load_history(
     session: AsyncSession, conversation_id: UUID, limit: int = 30
 ) -> list[ChatMessage]:
     rows = (
-        await session.execute(
-            text(
-                "SELECT role, content FROM messages "
-                "WHERE conversation_id = :id "
-                "ORDER BY created_at DESC LIMIT :limit"
-            ),
-            {"id": str(conversation_id), "limit": limit},
+        (
+            await session.execute(
+                text(
+                    "SELECT role, content FROM messages "
+                    "WHERE conversation_id = :id "
+                    "ORDER BY created_at DESC LIMIT :limit"
+                ),
+                {"id": str(conversation_id), "limit": limit},
+            )
         )
-    ).mappings().all()
+        .mappings()
+        .all()
+    )
     return list(reversed([ChatMessage(role=r["role"], content=r["content"]) for r in rows]))
 
 
 async def _tenant_name(session: AsyncSession, tenant_id: UUID) -> str:
     # tenants table has no RLS — a fresh session (no context) works here too.
     row = (
-        await session.execute(
-            text("SELECT name FROM tenants WHERE id = :id"), {"id": str(tenant_id)}
+        (
+            await session.execute(
+                text("SELECT name FROM tenants WHERE id = :id"), {"id": str(tenant_id)}
+            )
         )
-    ).mappings().one()
-    return row["name"]
+        .mappings()
+        .one()
+    )
+    return str(row["name"])
 
 
 async def _persist_message(
@@ -118,9 +128,7 @@ async def _persist_message(
             "content": content,
             "model": model,
             "chunks": (
-                "{" + ",".join(str(c) for c in retrieved_chunks) + "}"
-                if retrieved_chunks
-                else None
+                "{" + ",".join(str(c) for c in retrieved_chunks) + "}" if retrieved_chunks else None
             ),
         },
     )
@@ -141,7 +149,7 @@ async def handle_user_turn(
     conversation_id: UUID,
     tenant_id: UUID,
     user_content: str,
-) -> AsyncIterator[dict]:
+) -> AsyncIterator[dict[str, Any]]:
     """Yield SSE-shaped events for a single user turn.
 
     Events emitted (as dicts — endpoint layer serialises):
@@ -167,8 +175,11 @@ async def handle_user_turn(
     async with AsyncSessionLocal() as session:
         await _set_tenant(session, tenant_id)
         user_msg_id = await _persist_message(
-            session, conversation_id=conversation_id, tenant_id=tenant_id,
-            role="user", content=user_content,
+            session,
+            conversation_id=conversation_id,
+            tenant_id=tenant_id,
+            role="user",
+            content=user_content,
         )
         await _update_preferences(session, conversation_id, prefs_updated)
         await session.commit()
@@ -221,7 +232,9 @@ async def handle_user_turn(
 
     # ─── 3. Build system prompt + stream assistant reply. ────────────────────
     system = build_system_prompt(
-        tenant_name=tenant_name, prefs=prefs_updated, retrieved_chunks=retrieved_texts,
+        tenant_name=tenant_name,
+        prefs=prefs_updated,
+        retrieved_chunks=retrieved_texts,
     )
     async with AsyncSessionLocal() as session:
         await _set_tenant(session, tenant_id)
@@ -238,15 +251,17 @@ async def handle_user_turn(
     async with AsyncSessionLocal() as session:
         await _set_tenant(session, tenant_id)
         assistant_msg_id = await _persist_message(
-            session, conversation_id=conversation_id, tenant_id=tenant_id,
-            role="assistant", content=assistant_content,
-            model=llm.name, retrieved_chunks=retrieved_ids,
+            session,
+            conversation_id=conversation_id,
+            tenant_id=tenant_id,
+            role="assistant",
+            content=assistant_content,
+            model=llm.name,
+            retrieved_chunks=retrieved_ids,
         )
         # Mark the prompt version we used so we can trace regressions later.
         await session.execute(
-            text(
-                "UPDATE messages SET tool_calls = CAST(:m AS jsonb) WHERE id = :id"
-            ),
+            text("UPDATE messages SET tool_calls = CAST(:m AS jsonb) WHERE id = :id"),
             {
                 "m": json.dumps({"prompt_version": PROMPT_VERSION}),
                 "id": str(assistant_msg_id),
@@ -266,11 +281,15 @@ async def create_conversation(*, tenant_slug: str, channel: str = "web") -> tupl
     """Look up tenant by slug, create a new conversation, return (id, session_token)."""
     async with AsyncSessionLocal() as session:
         row = (
-            await session.execute(
-                text("SELECT id, name FROM tenants WHERE slug = :s AND deleted_at IS NULL"),
-                {"s": tenant_slug},
+            (
+                await session.execute(
+                    text("SELECT id, name FROM tenants WHERE slug = :s AND deleted_at IS NULL"),
+                    {"s": tenant_slug},
+                )
             )
-        ).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
     if row is None:
         raise ValueError("tenant not found")
 
@@ -299,19 +318,21 @@ async def resolve_session(session_token: str) -> tuple[UUID, UUID] | None:
     single-row SELECT before we know which tenant to scope to.
     """
     async with AsyncSessionLocal() as session:
-        await session.execute(
-            text(f"SET LOCAL app.chat_session_token = '{session_token}'")
-        )
+        await session.execute(text(f"SET LOCAL app.chat_session_token = '{session_token}'"))
         row = (
-            await session.execute(
-                text(
-                    "SELECT id, tenant_id FROM conversations "
-                    "WHERE session_token = :t "
-                    "  AND status = 'active'"
-                ),
-                {"t": session_token},
+            (
+                await session.execute(
+                    text(
+                        "SELECT id, tenant_id FROM conversations "
+                        "WHERE session_token = :t "
+                        "  AND status = 'active'"
+                    ),
+                    {"t": session_token},
+                )
             )
-        ).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
     if row is None:
         return None
     return row["id"], row["tenant_id"]

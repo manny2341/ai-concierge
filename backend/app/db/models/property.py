@@ -1,6 +1,6 @@
 from datetime import date
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import ARRAY, Boolean, Date, ForeignKey, Integer, Numeric, String, Text
@@ -30,7 +30,7 @@ class Property(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     description: Mapped[str | None] = mapped_column(Text)
     hero_image_url: Mapped[str | None] = mapped_column(Text)
-    metadata_: Mapped[dict] = mapped_column(
+    metadata_: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict, server_default="{}"
     )
 
@@ -59,7 +59,7 @@ class Room(UUIDMixin, TimestampMixin, SoftDeleteMixin, Base):
     images: Mapped[list[str]] = mapped_column(
         ARRAY(Text), nullable=False, default=list, server_default="{}"
     )
-    metadata_: Mapped[dict] = mapped_column(
+    metadata_: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict, server_default="{}"
     )
 

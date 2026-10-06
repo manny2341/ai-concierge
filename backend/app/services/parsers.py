@@ -30,7 +30,7 @@ def parse_pdf(data: bytes) -> str:
     try:
         reader = PdfReader(BytesIO(data))
         return "\n\n".join(page.extract_text() or "" for page in reader.pages)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         raise ParserError(f"pdf parse failed: {e}") from e
 
 
@@ -47,7 +47,7 @@ def parse_docx(data: bytes) -> str:
             if t:
                 blocks.append(t)
         return "\n\n".join(blocks)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         raise ParserError(f"docx parse failed: {e}") from e
 
 

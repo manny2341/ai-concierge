@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import asyncio
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-import pytest
 from httpx import AsyncClient
 
 from app.db.session import AsyncSessionLocal
@@ -15,11 +13,14 @@ from app.services.crypto import decrypt_for_tenant, encrypt_for_tenant
 
 async def _signup(client: AsyncClient) -> tuple[str, str]:
     unique = uuid.uuid4().hex[:6]
-    r = await client.post("/api/v1/auth/signup", json={
-        "email": f"p10-{unique}@example.com",
-        "password": "correct-horse-battery-staple",
-        "workspace_name": f"P10 {unique}",
-    })
+    r = await client.post(
+        "/api/v1/auth/signup",
+        json={
+            "email": f"p10-{unique}@example.com",
+            "password": "correct-horse-battery-staple",
+            "workspace_name": f"P10 {unique}",
+        },
+    )
     assert r.status_code == 201
     token = r.json()["token"]["access_token"]
     tenant = await client.get(
@@ -41,10 +42,13 @@ async def test_crypto_round_trip(client: AsyncClient) -> None:
 
     # Grab the tenant id we just created.
     from sqlalchemy import text
+
     async with AsyncSessionLocal() as s:
         row = (
-            await s.execute(text("SELECT id FROM tenants ORDER BY created_at DESC LIMIT 1"))
-        ).mappings().one()
+            (await s.execute(text("SELECT id FROM tenants ORDER BY created_at DESC LIMIT 1")))
+            .mappings()
+            .one()
+        )
     tid = row["id"]
 
     async with AsyncSessionLocal() as s:
@@ -59,10 +63,13 @@ async def test_crypto_round_trip(client: AsyncClient) -> None:
 async def test_crypto_ciphertext_is_not_plaintext(client: AsyncClient) -> None:
     _tok, _ = await _signup(client)
     from sqlalchemy import text
+
     async with AsyncSessionLocal() as s:
         row = (
-            await s.execute(text("SELECT id FROM tenants ORDER BY created_at DESC LIMIT 1"))
-        ).mappings().one()
+            (await s.execute(text("SELECT id FROM tenants ORDER BY created_at DESC LIMIT 1")))
+            .mappings()
+            .one()
+        )
     tid = row["id"]
 
     async with AsyncSessionLocal() as s:
@@ -95,7 +102,8 @@ async def test_analytics_after_activity(client: AsyncClient) -> None:
 
     # Seed a property + a room + a chat that produces a recommendation + a viewing.
     prop = await client.post(
-        "/api/v1/properties", json={"name": "H", "type": "student", "city": "Bradford"},
+        "/api/v1/properties",
+        json={"name": "H", "type": "student", "city": "Bradford"},
         headers=_h(tok),
     )
     pid = prop.json()["id"]
@@ -122,7 +130,7 @@ async def test_analytics_after_activity(client: AsyncClient) -> None:
         f"/api/v1/chat/{session['session_id']}/viewings",
         json={
             "room_id": rid,
-            "preferred_datetime": (datetime.now(tz=timezone.utc) + timedelta(days=1)).isoformat(),
+            "preferred_datetime": (datetime.now(tz=UTC) + timedelta(days=1)).isoformat(),
             "guest_email": "gate@example.com",
             "guest_name": "Gate Guest",
         },
@@ -145,7 +153,9 @@ async def test_gdpr_export_and_delete(client: AsyncClient) -> None:
     tok, slug = await _signup(client)
 
     prop = await client.post(
-        "/api/v1/properties", json={"name": "H", "type": "student"}, headers=_h(tok),
+        "/api/v1/properties",
+        json={"name": "H", "type": "student"},
+        headers=_h(tok),
     )
     room = await client.post(
         f"/api/v1/properties/{prop.json()['id']}/rooms",
@@ -158,7 +168,7 @@ async def test_gdpr_export_and_delete(client: AsyncClient) -> None:
         f"/api/v1/chat/{session['session_id']}/viewings",
         json={
             "room_id": room.json()["id"],
-            "preferred_datetime": (datetime.now(tz=timezone.utc) + timedelta(days=2)).isoformat(),
+            "preferred_datetime": (datetime.now(tz=UTC) + timedelta(days=2)).isoformat(),
             "guest_email": "subject@example.com",
             "guest_name": "Subject User",
             "guest_phone": "+44 7000 111 222",
@@ -200,7 +210,9 @@ async def test_gdpr_export_and_delete(client: AsyncClient) -> None:
 async def test_gdpr_delete_missing_returns_404(client: AsyncClient) -> None:
     tok, _ = await _signup(client)
     r = await client.post(
-        "/api/v1/gdpr/delete", json={"email": "nobody@example.com"}, headers=_h(tok),
+        "/api/v1/gdpr/delete",
+        json={"email": "nobody@example.com"},
+        headers=_h(tok),
     )
     assert r.status_code == 404
 

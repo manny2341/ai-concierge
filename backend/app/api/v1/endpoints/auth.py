@@ -8,7 +8,7 @@ verifies tokens (via app.auth.deps.get_current_user).
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -64,7 +64,7 @@ def _token_response_from(user_id: str, email: str) -> TokenResponse:
     # Decoding to pull exp is silly — we know it. Compute directly.
     from datetime import timedelta
 
-    exp = datetime.now(tz=timezone.utc) + timedelta(minutes=settings.dev_jwt_ttl_minutes)
+    exp = datetime.now(tz=UTC) + timedelta(minutes=settings.dev_jwt_ttl_minutes)
     return TokenResponse(access_token=token, expires_at=exp)
 
 
@@ -117,10 +117,12 @@ async def login(body: LoginRequest) -> AuthedUserResponse:
             await session.execute(select(User).where(User.email == body.email))
         ).scalar_one_or_none()
 
-    if user is None or not user.password_hash or not verify_password(body.password, user.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid credentials"
-        )
+    if (
+        user is None
+        or not user.password_hash
+        or not verify_password(body.password, user.password_hash)
+    ):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid credentials")
 
     return AuthedUserResponse(
         user=UserRead(
@@ -133,9 +135,5 @@ async def login(body: LoginRequest) -> AuthedUserResponse:
 @router.get("/me", response_model=UserRead)
 async def me(user: AuthedUser = Depends(get_current_user)) -> UserRead:
     async with AsyncSessionLocal() as session:
-        row = (
-            await session.execute(select(User).where(User.id == user.id))
-        ).scalar_one()
-    return UserRead(
-        id=row.id, email=row.email, full_name=row.full_name, created_at=row.created_at
-    )
+        row = (await session.execute(select(User).where(User.id == user.id))).scalar_one()
+    return UserRead(id=row.id, email=row.email, full_name=row.full_name, created_at=row.created_at)

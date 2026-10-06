@@ -10,7 +10,7 @@ Upload flow (dev mode):
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -69,9 +69,7 @@ async def upload_document(
     await _ensure_property(db, property_id)
 
     if not file.content_type or file.content_type not in ALLOWED_DOC_MIME:
-        raise HTTPException(
-            status_code=415, detail=f"unsupported media type: {file.content_type}"
-        )
+        raise HTTPException(status_code=415, detail=f"unsupported media type: {file.content_type}")
 
     content = await file.read()
     if len(content) > MAX_DOC_BYTES:
@@ -132,15 +130,19 @@ async def list_documents_for_property(
 ) -> list[DocumentRead]:
     await _ensure_property(db, property_id)
     rows = (
-        await db.execute(
-            select(Document)
-            .where(
-                Document.property_id == property_id,
-                Document.deleted_at.is_(None),
+        (
+            await db.execute(
+                select(Document)
+                .where(
+                    Document.property_id == property_id,
+                    Document.deleted_at.is_(None),
+                )
+                .order_by(Document.created_at.desc())
             )
-            .order_by(Document.created_at.desc())
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [_to_read(d) for d in rows]
 
 
@@ -173,7 +175,7 @@ async def delete_document(
     ).scalar_one_or_none()
     if doc is None:
         raise HTTPException(status_code=404, detail="document not found")
-    doc.deleted_at = datetime.now(tz=timezone.utc)
+    doc.deleted_at = datetime.now(tz=UTC)
     await db.flush()
     await write_audit(
         db,

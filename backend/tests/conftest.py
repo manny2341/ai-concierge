@@ -22,11 +22,15 @@ if _orig_db_url and "/concierge_test" not in _orig_db_url:
 
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
-from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
+from sqlalchemy.ext.asyncio import (  # noqa: E402
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
+from alembic import command  # noqa: E402
 from app.config import get_settings  # noqa: E402
 
 
@@ -143,8 +147,8 @@ def _truncate_between_tests() -> Iterator[None]:
 async def db() -> AsyncIterator[AsyncSession]:
     """Fresh AsyncSession on the test DB, using the RLS-scoped app role."""
     engine = create_async_engine(_test_url_app())
-    SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-    async with SessionLocal() as session:
+    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    async with session_factory() as session:
         try:
             yield session
         finally:

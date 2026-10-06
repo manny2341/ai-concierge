@@ -6,7 +6,7 @@ attendees, no attachments — a viewing confirmation is a single event.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 _LINE_BREAK = "\r\n"
@@ -25,16 +25,11 @@ def _fold(line: str) -> str:
 
 
 def _escape(v: str) -> str:
-    return (
-        v.replace("\\", "\\\\")
-        .replace(";", "\\;")
-        .replace(",", "\\,")
-        .replace("\n", "\\n")
-    )
+    return v.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def _fmt_utc(dt: datetime) -> str:
-    return dt.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return dt.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
 def build_viewing_ics(
@@ -65,7 +60,7 @@ def build_viewing_ics(
         "METHOD:REQUEST",
         "BEGIN:VEVENT",
         f"UID:{viewing_id}@ai-concierge",
-        f"DTSTAMP:{_fmt_utc(datetime.now(tz=timezone.utc))}",
+        f"DTSTAMP:{_fmt_utc(datetime.now(tz=UTC))}",
         f"DTSTART:{_fmt_utc(start)}",
         f"DTEND:{_fmt_utc(end)}",
         f"SUMMARY:{_escape(title)}",
@@ -78,4 +73,4 @@ def build_viewing_ics(
         lines.append(f"LOCATION:{_escape(location)}")
     lines += ["END:VEVENT", "END:VCALENDAR"]
 
-    return _LINE_BREAK.join(_fold(l) for l in lines).encode("utf-8")
+    return _LINE_BREAK.join(_fold(line) for line in lines).encode("utf-8")
