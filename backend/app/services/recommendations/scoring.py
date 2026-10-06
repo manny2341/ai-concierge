@@ -240,14 +240,45 @@ def score_room(
     )
     ls = score_lifestyle(room_facility_keys, room.get("description"), prefs.get("lifestyle") or [])
 
-    total = (
-        w["budget"] * b
-        + w["room_type"] * rt
-        + w["facilities"] * f
-        + w["location"] * loc
-        + w["availability"] * av
-        + w["lifestyle"] * ls
-    )
+    # Only aggregate dimensions the guest actually expressed. Each sub-scorer
+    # returns 1.0 for an unstated preference, which its docstring calls "neither
+    # rewards nor penalises" — but inside a weighted sum a 1.0 *does* reward, and
+    # it carries full weight. A guest who mentioned only a budget therefore saw
+    # every room at roughly 70% even when none were affordable, because the five
+    # dimensions they never mentioned each scored perfectly.
+    #
+    # Renormalising over the stated dimensions makes the headline number mean
+    # "match on what you told us", so an over-budget room reads as the poor fit
+    # it is. Sub-scores are still reported in full for the dashboard.
+    stated: dict[str, float] = {}
+    if prefs.get("budget_max") is not None:
+        stated["budget"] = b
+    if prefs.get("room_type") is not None:
+        stated["room_type"] = rt
+    if prefs.get("facilities"):
+        stated["facilities"] = f
+    if prefs.get("location"):
+        stated["location"] = loc
+    if prefs.get("move_in_month") is not None:
+        stated["availability"] = av
+    if prefs.get("lifestyle"):
+        stated["lifestyle"] = ls
+
+    if stated:
+        denom = sum(w[k] for k in stated) or 1.0
+        total = sum(w[k] * v for k, v in stated.items()) / denom
+    else:
+        # Nothing stated: there is nothing to match on, so every room ties and
+        # the value cannot affect ranking. Kept at the unweighted blend rather
+        # than inventing a number.
+        total = (
+            w["budget"] * b
+            + w["room_type"] * rt
+            + w["facilities"] * f
+            + w["location"] * loc
+            + w["availability"] * av
+            + w["lifestyle"] * ls
+        )
     return ScoreBreakdown(
         budget=b,
         room_type=rt,

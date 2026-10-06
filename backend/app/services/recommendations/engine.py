@@ -57,7 +57,18 @@ async def _get_tenant_weights(db: AsyncSession, tenant_id: UUID) -> dict[str, fl
     return {k: float(weights.get(k, DEFAULT_WEIGHTS[k])) for k in DEFAULT_WEIGHTS}
 
 
-async def _hard_filter_candidates(db: AsyncSession, prefs: dict[str, Any]) -> list[dict[str, Any]]:
+# Below this many candidates, the prefilter is re-run without its budget ceiling.
+# The risk register's cold-start mitigation: a pilot tenant with sparse inventory,
+# or a guest whose stated budget is under every room's price, would otherwise be
+# shown nothing at all — which reads as a broken product rather than a tight
+# budget. The scorer still ranks on budget fit, so over-budget rooms surface
+# last and carry a low score.
+MIN_CANDIDATES = 3
+
+
+async def _hard_filter_candidates(
+    db: AsyncSession, prefs: dict[str, Any], *, ignore_budget: bool = False
+) -> list[dict[str, Any]]:
     """Cheap SQL prefilter — cuts obvious mismatches.
 
     Deliberately generous: we let the Python scorer do the fine-grained work
@@ -65,7 +76,7 @@ async def _hard_filter_candidates(db: AsyncSession, prefs: dict[str, Any]) -> li
     silently exclude candidates.
     """
     budget_ceiling = None
-    if prefs.get("budget_max"):
+    if prefs.get("budget_max") and not ignore_budget:
         budget_ceiling = float(prefs["budget_max"]) * 1.3
 
     rows = (
@@ -178,6 +189,11 @@ async def recommend(
     when ``conversation_id`` is given."""
     weights = await _get_tenant_weights(db, tenant_id)
     candidates = await _hard_filter_candidates(db, prefs)
+    if len(candidates) < MIN_CANDIDATES and prefs.get("budget_max"):
+        # Cold start / tight budget: relax the price ceiling rather than return
+        # an empty list. Re-queried instead of merged because the relaxed query
+        # is a superset of the strict one.
+        candidates = await _hard_filter_candidates(db, prefs, ignore_budget=True)
     if not candidates:
         return []
 
