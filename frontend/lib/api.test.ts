@@ -25,6 +25,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Await a rejection and narrow it, so assertions aren't made on `unknown`. */
+async function caughtApiError(promise: Promise<unknown>): Promise<ApiError> {
+  try {
+    await promise;
+  } catch (e) {
+    if (e instanceof ApiError) return e;
+    throw e;
+  }
+  throw new Error("expected the request to reject with an ApiError");
+}
+
 function lastCall() {
   const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
   return { url, init, headers: new Headers(init.headers) };
@@ -88,8 +99,7 @@ describe("apiFetch", () => {
 
   it("raises ApiError carrying the backend's detail message", async () => {
     fetchMock.mockResolvedValue(reply(403, { detail: "role 'viewer' not allowed" }));
-    const err = await apiFetch("/x").catch((e) => e);
-    expect(err).toBeInstanceOf(ApiError);
+    const err = await caughtApiError(apiFetch("/x"));
     expect(err.status).toBe(403);
     expect(err.message).toBe("role 'viewer' not allowed");
     expect(err.payload).toEqual({ detail: "role 'viewer' not allowed" });
@@ -102,8 +112,7 @@ describe("apiFetch", () => {
 
   it("falls back to the status code when the error body is unparseable", async () => {
     fetchMock.mockResolvedValue(reply(502, undefined));
-    const err = await apiFetch("/x").catch((e) => e);
-    expect(err).toBeInstanceOf(ApiError);
+    const err = await caughtApiError(apiFetch("/x"));
     expect(err.message).toBe("API 502");
     expect(err.payload).toBeNull();
   });

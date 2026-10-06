@@ -16,7 +16,10 @@ dependencies = [
     "pydantic-settings>=2.6",
 
     # Database
-    "sqlalchemy>=2.0.36",
+    # The asyncio extra pulls in greenlet, which SQLAlchemy's async engine
+    # requires at import time. The dev image had it transitively, so a clean
+    # install (CI, and any fresh deploy) failed to import the app at all.
+    "sqlalchemy[asyncio]>=2.0.36",
     "alembic>=1.14",
     "psycopg[binary]>=3.2",
     "pgvector>=0.3",
