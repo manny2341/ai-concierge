@@ -276,13 +276,46 @@ and Drift work and carries little risk for an unauthenticated page. Restricting 
 tenant's declared domains would be a hardening follow-up, and needs a domain field per
 tenant first.
 
-### 3.2 AI eval CI job
+### 3.2 AI eval harness · ✅ BUILT 2026-10-06 (numbers meaningless until keys exist)
 
-Phase 10 requires an eval job at ≥90% groundedness. No eval files exist.
+**Correction to an earlier draft of this document:** the golden set was *not* missing.
+20 `(preference, expected_room)` tuples already live in `tests/test_recommendations.py`
+behind a hard ≥85% gate (`test_golden_set_hits_top_three`). Nothing to build there.
 
-- [ ] Build the golden set of 20 `(preference, expected room)` tuples the Phase 8 gate assumes.
-- [ ] Add a groundedness eval — does the answer cite retrieved chunks, or hallucinate?
-- [ ] Add as a CI job. Run against real providers on a schedule, not per-PR, to control cost.
+What genuinely did not exist was a groundedness eval and a job to run it.
+
+- [x] `app/evals/` — cases, scorers and a runner, deliberately separate from the test
+      suite. Tests assert fixed behaviour and must pass on every commit; evals measure a
+      distribution, cost money to sample, and move when a model or prompt changes.
+- [x] **Groundedness**: 12 questions answerable only from the ingested handbook. A phrase
+      that contradicts the corpus fails the case outright rather than averaging against a
+      correct clause — "pets are welcome, though pets are not permitted" is worse than a
+      non-answer, not better.
+- [x] **Abstention**: 5 questions the corpus does *not* answer. This is the half of
+      groundedness a "did it say the right words" metric misses completely, and it is the
+      failure mode that actually harms a guest — being told a confident wrong deposit
+      figure gets acted on.
+- [x] The runner drives the real path: signup, ingest, public chat session, SSE stream.
+      Nothing stubbed, each question in a fresh session so cases cannot prime each other.
+      `--json` writes a report; exits non-zero below `--threshold` (default 0.9).
+- [x] `.github/workflows/evals.yml` — weekly plus manual dispatch, never per-PR, and
+      uploads the report as an artifact.
+- [x] 13 tests for the scorers themselves. The evals measure the model; these test the
+      ruler — a scorer bug would otherwise read as a quality regression, or worse as a
+      false pass. One of them caught a flaw in my own case design.
+
+**Current result: 29% overall (groundedness 0/12, abstention 5/5).** That is the mock
+being measured, not a model: `MockLLM` replies from rules, so it never answers a factual
+question, and it passes abstention trivially because it declines by default. The runner
+detects the mock provider, says so, and does not fail the job on mock numbers — a green
+run today means "the harness works".
+
+- [ ] **YOURS:** add `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` to the repo's Actions
+      secrets, then dispatch the workflow. Only then does the ≥90% gate mean anything.
+- [ ] **Known limitation:** the scorers are lexical, so they cannot distinguish a
+      well-grounded paraphrase from a lucky word match. An LLM-judge scorer belongs
+      beside them once a key exists; `scoring.py` is shaped so one drops in without
+      touching the runner.
 
 ---
 
