@@ -201,12 +201,37 @@ export function ChatWindow({
             Send
           </button>
         </form>
+
+        <AiDisclosure />
       </div>
 
       {Object.keys(prefs).length > 0 && (
         <PreferencesCard prefs={prefs} />
       )}
     </div>
+  );
+}
+
+/**
+ * Required disclosure, not decoration.
+ *
+ * The EU AI Act's transparency obligation (Article 50) requires that a person
+ * is told they are interacting with an AI system, and GDPR Article 13 requires
+ * telling them what happens to the data they hand over. A guest types a phone
+ * number and a budget into this box, and that is then processed by an LLM and
+ * shown to staff. Saying so is cheap; not saying so is the kind of thing a
+ * pilot tenant's legal review stops a rollout over.
+ *
+ * Kept adjacent to the input rather than buried in a footer, because it has to
+ * be visible at the moment someone decides what to type.
+ */
+function AiDisclosure() {
+  return (
+    <p className="pt-2 text-center text-[11px] leading-relaxed text-muted-foreground">
+      You&apos;re chatting with an AI assistant, not a person. It can make mistakes — please
+      confirm anything important with the team. What you send is used to suggest rooms and is
+      shared with this property&apos;s staff. Don&apos;t include payment details or ID numbers.
+    </p>
   );
 }
 

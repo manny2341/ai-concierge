@@ -65,7 +65,10 @@ services:
     volumes:
       - ./backend:/app
       - backend_uploads:/app/uploads
-    command: celery -A app.worker.celery_app worker --loglevel=info
+    # --beat runs the scheduler in-process alongside the worker. Fine for one
+    # instance; if the worker is ever scaled out, beat must move to a single
+    # dedicated process or every schedule fires once per replica.
+    command: celery -A app.worker.celery_app worker --beat --loglevel=info
 
   frontend:
     build:

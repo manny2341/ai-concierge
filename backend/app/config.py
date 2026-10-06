@@ -44,6 +44,19 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-3-small"
     embedding_dim: int = 1536
 
+    # ─── Data retention ──────────────────────────────────────────────────────
+    # Hard-delete conversations and their messages after this many days.
+    # database-design.md section 7. 0 disables purging globally.
+    # tenants.conversation_retention_days overrides this per tenant.
+    retention_days_default: int = 90
+    # audit_log is kept far longer: it is the record of who changed what, and is
+    # what an incident investigation reads.
+    audit_retention_days: int = 730
+    # Safety rail: a single purge run will not delete more than this many
+    # conversations. A misconfigured window should show up as a warning in the
+    # logs, not as a silent mass deletion.
+    retention_max_deletes_per_run: int = 5000
+
     # ─── LLM spend controls ──────────────────────────────────────────────────
     # Global kill switch. False stops every LLM call immediately, for all
     # tenants, without a redeploy of anything else.
