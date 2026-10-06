@@ -9,9 +9,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.services.usage import load_budget
 
 
 @dataclass
@@ -34,6 +37,19 @@ class TopEntry:
 
 
 @dataclass
+class LLMUsage:
+    """Current month's token spend against the tenant's cap.
+
+    Surfaced so the 80% alert is actionable — an operator who cannot see the
+    number has no way to respond to the warning.
+    """
+
+    tokens_used: int
+    token_cap: int  # 0 = unlimited
+    enabled: bool
+
+
+@dataclass
 class Overview:
     conversations: int
     conversations_last_7d: int
@@ -45,13 +61,14 @@ class Overview:
     daily: list[SeriesPoint] = field(default_factory=list)
     top_facilities: list[TopEntry] = field(default_factory=list)
     top_rooms: list[TopEntry] = field(default_factory=list)
+    llm_usage: LLMUsage | None = None
 
 
 async def _scalar(db: AsyncSession, sql: str, params: dict[str, Any] | None = None) -> Any:
     return (await db.execute(text(sql), params or {})).scalar()
 
 
-async def get_overview(db: AsyncSession) -> Overview:
+async def get_overview(db: AsyncSession, tenant_id: UUID) -> Overview:
     total_convs = await _scalar(db, "SELECT COUNT(*) FROM conversations")
     convs_7d = await _scalar(
         db,
@@ -132,6 +149,8 @@ async def get_overview(db: AsyncSession) -> Overview:
         TopEntry(key=r["key"], label=r["label"], count=int(r["n"] or 0)) for r in room_rows
     ]
 
+    budget = await load_budget(db, tenant_id)
+
     return Overview(
         conversations=int(total_convs or 0),
         conversations_last_7d=int(convs_7d or 0),
@@ -143,4 +162,9 @@ async def get_overview(db: AsyncSession) -> Overview:
         daily=daily,
         top_facilities=top_facilities,
         top_rooms=top_rooms,
+        llm_usage=LLMUsage(
+            tokens_used=budget.used,
+            token_cap=budget.cap,
+            enabled=budget.enabled,
+        ),
     )

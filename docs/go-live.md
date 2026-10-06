@@ -148,11 +148,25 @@ Do them **one at a time**, verifying each before the next.
 
 ### 2.1 LLM
 
-- [ ] Set `ANTHROPIC_API_KEY`; confirm startup logs show the Anthropic provider, not mock.
-- [ ] Hold a real 8-turn conversation; confirm preferences JSON fills correctly (Phase 7 gate).
-- [ ] **Set a spend cap in the Anthropic console before the first real call.** The risk
-      register flags LLM cost overrun as the top risk; a cap is the only hard control.
-- [ ] Implement the per-tenant token cap and kill switch the risk register assumes exists.
+- [x] **Per-tenant token cap, kill switch and 80% alert implemented** (2026-10-06).
+      The risk register assumed all three existed; none did, and there was no token
+      accounting of any kind. Migration 0005 adds `llm_usage` (a monthly rollup per
+      tenant and model, RLS-scoped), plus `tenants.llm_monthly_token_cap` and
+      `tenants.llm_enabled`. `LLM_ENABLED=false` stops every call for every tenant
+      without a redeploy. Crossing `LLM_BUDGET_WARN_RATIO` logs `llm.budget_warning`.
+      The chat endpoint returns 429 over the cap and 503 when switched off, checked
+      before the SSE response starts — raising mid-stream can only truncate it.
+      Current usage is exposed on the analytics overview so the alert is actionable.
+      19 tests.
+- [ ] **YOURS:** set `ANTHROPIC_API_KEY`; confirm startup logs show the Anthropic
+      provider, not mock.
+- [ ] **YOURS: set a spend cap in the Anthropic console before the first real call.**
+      The cap above limits *our* accounting; only the console limit is enforced by
+      Anthropic itself. Belt and braces.
+- [ ] **YOURS:** decide a default for `LLM_MONTHLY_TOKEN_CAP` (currently 0 = unlimited,
+      which is the right default for dev and the wrong one for production).
+- [ ] **YOURS:** hold a real 8-turn conversation; confirm preferences fill correctly
+      (Phase 7 gate), and that exact token counts — not estimates — land in `llm_usage`.
 
 ### 2.2 Embeddings — requires a data migration
 
@@ -160,10 +174,13 @@ Do them **one at a time**, verifying each before the next.
 — but the vectors are semantically incompatible. Any chunk embedded during the demo will
 retrieve nonsense once the real embedder is enabled.
 
-- [ ] Set `OPENAI_API_KEY`.
-- [ ] **Re-embed every existing document.** `tasks/embed_document.py` replaces prior chunks,
-      so re-triggering it per document is idempotent and safe.
-- [ ] Simplest safe option for a pre-pilot system: truncate `document_chunks` and re-upload.
+- [x] **Re-embed tooling built** (2026-10-06): `app/scripts/reembed.py`, or `make reembed`.
+      Walks every tenant's documents and re-runs ingestion, which replaces chunks rather
+      than appending, so it is idempotent. `--tenant <uuid>` scopes it, `--dry-run` lists
+      without writing, and it warns loudly if run while the fake embedder is still active.
+- [ ] **YOURS:** set `OPENAI_API_KEY`.
+- [ ] **YOURS:** then run `make reembed`. Until that runs, every chunk ingested during the
+      demo holds hash-based vectors and retrieval over them returns nonsense.
 
 **Gate:** Phase 6 gate re-run against real embeddings — "what is the pet policy?" returns
 the correct chunk with source metadata.

@@ -1,9 +1,35 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field
+
+
+@dataclass
+class TokenUsage:
+    """What one provider call consumed.
+
+    Providers report exact numbers where the API gives them (Anthropic returns
+    usage on the final streamed message). MockLLM estimates, so dev and test
+    totals are indicative rather than billable.
+    """
+
+    model: str
+    input_tokens: int
+    output_tokens: int
+    estimated: bool = False
+
+    @property
+    def total(self) -> int:
+        return self.input_tokens + self.output_tokens
+
+
+# Providers call this once per request, after the usage is known. Kept as a
+# plain callback because stream_chat yields text — there is nowhere to return a
+# second value from an async generator without complicating every call site.
+UsageSink = Callable[[TokenUsage], None]
 
 
 class ChatMessage(BaseModel):
@@ -43,6 +69,7 @@ class LLMProvider(Protocol):
         system: str,
         messages: list[ChatMessage],
         max_tokens: int = 800,
+        on_usage: UsageSink | None = None,
     ) -> AsyncIterator[str]:
         """Yield the assistant reply as text deltas.
 
@@ -52,7 +79,10 @@ class LLMProvider(Protocol):
         ...
 
     async def extract_preferences(
-        self, message: str, current: PreferenceExtraction
+        self,
+        message: str,
+        current: PreferenceExtraction,
+        on_usage: UsageSink | None = None,
     ) -> PreferenceExtraction:
         """Merge structured signals from ``message`` into ``current``."""
         ...

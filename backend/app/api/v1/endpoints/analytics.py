@@ -19,5 +19,5 @@ async def overview(
     ctx: TenantContext = Depends(require_tenant),
     db: AsyncSession = Depends(get_db_tenant_scoped),
 ) -> AnalyticsOverviewRead:
-    data = await get_overview(db)
+    data = await get_overview(db, ctx.tenant_id)
     return AnalyticsOverviewRead(**asdict(data))

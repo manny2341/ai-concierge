@@ -44,6 +44,16 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-3-small"
     embedding_dim: int = 1536
 
+    # ─── LLM spend controls ──────────────────────────────────────────────────
+    # Global kill switch. False stops every LLM call immediately, for all
+    # tenants, without a redeploy of anything else.
+    llm_enabled: bool = True
+    # Monthly cap on input+output tokens per tenant. 0 means unlimited.
+    # Tenants.llm_monthly_token_cap overrides this per tenant when set.
+    llm_monthly_token_cap: int = 0
+    # Fraction of the cap at which to start emitting warnings.
+    llm_budget_warn_ratio: float = 0.8
+
     # Auth. When SUPABASE_JWKS_URL is set, JWTs are verified against Supabase's JWKS.
     # Otherwise the backend runs in "dev mode": auth endpoints issue tokens signed
     # with DEV_JWT_SECRET and verifies them with the same secret. Dev mode is a

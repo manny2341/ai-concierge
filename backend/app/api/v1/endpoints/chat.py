@@ -18,6 +18,11 @@ from fastapi.responses import StreamingResponse
 
 from app.schemas.chat import ChatSessionCreate, ChatSessionResponse, MessageIn
 from app.services import chat as chat_service
+from app.services.usage import (
+    LLMBudgetExceededError,
+    LLMDisabledError,
+    assert_can_call_llm,
+)
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -65,11 +70,35 @@ async def send_message(
     if str(conv_id) != session_id:
         raise HTTPException(status_code=403, detail="token does not match session")
 
+    # Check the spend controls before the response starts. Once StreamingResponse
+    # has sent its headers a raise can only truncate the stream, so the caller
+    # would never see a usable status.
+    try:
+        await assert_can_call_llm(tenant_id)
+    except LLMBudgetExceededError as e:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="This workspace has reached its monthly AI usage limit.",
+        ) from e
+    except LLMDisabledError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The assistant is temporarily unavailable.",
+        ) from e
+
     async def event_stream() -> AsyncIterator[bytes]:
-        async for event in chat_service.handle_user_turn(
-            conversation_id=conv_id, tenant_id=tenant_id, user_content=body.content
-        ):
-            payload = json.dumps(event)
+        try:
+            async for event in chat_service.handle_user_turn(
+                conversation_id=conv_id, tenant_id=tenant_id, user_content=body.content
+            ):
+                payload = json.dumps(event)
+                yield f"data: {payload}\n\n".encode()
+        except (LLMBudgetExceededError, LLMDisabledError):
+            # The cap was crossed between the check above and the call, or by a
+            # concurrent turn. Headers are already out, so report it in-band.
+            payload = json.dumps(
+                {"type": "error", "error": "usage_limit", "message": "AI usage limit reached."}
+            )
             yield f"data: {payload}\n\n".encode()
 
     return StreamingResponse(

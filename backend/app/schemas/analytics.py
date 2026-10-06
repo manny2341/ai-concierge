@@ -17,6 +17,12 @@ class TopEntryRead(BaseModel):
     count: int
 
 
+class LLMUsageRead(BaseModel):
+    tokens_used: int
+    token_cap: int  # 0 = unlimited
+    enabled: bool
+
+
 class AnalyticsOverviewRead(BaseModel):
     conversations: int
     conversations_last_7d: int
@@ -28,3 +34,4 @@ class AnalyticsOverviewRead(BaseModel):
     daily: list[SeriesPointRead]
     top_facilities: list[TopEntryRead]
     top_rooms: list[TopEntryRead]
+    llm_usage: LLMUsageRead | None = None

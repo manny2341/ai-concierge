@@ -26,9 +26,10 @@ from app.db.session import AsyncSessionLocal
 from app.prompts.system import VERSION as PROMPT_VERSION
 from app.prompts.system import build_system_prompt
 from app.services.llm import get_llm
-from app.services.llm.base import ChatMessage, PreferenceExtraction
+from app.services.llm.base import ChatMessage, PreferenceExtraction, TokenUsage
 from app.services.rag import search
 from app.services.recommendations import recommend
+from app.services.usage import assert_can_call_llm, record_usage
 
 
 def _should_recommend(prefs: PreferenceExtraction) -> bool:
@@ -164,6 +165,16 @@ async def handle_user_turn(
     """
     llm = get_llm()
 
+    # Gate the whole turn up front. Checking once per turn rather than once per
+    # call keeps a single reply from being cut in half, and the overshoot is
+    # bounded by max_tokens.
+    await assert_can_call_llm(tenant_id)
+
+    # Providers report usage as they finish; recorded after the reply is sent so
+    # accounting never delays or breaks the stream.
+    spent: list[TokenUsage] = []
+    record = spent.append
+
     async with AsyncSessionLocal() as base:
         await _set_tenant(base, tenant_id)
         conv = await _load_conversation(base, conversation_id)
@@ -174,7 +185,7 @@ async def handle_user_turn(
     prefs = PreferenceExtraction(**(conv["preferences"] or {}))
 
     # ─── 1. Extract preferences + persist the user message. ──────────────────
-    prefs_updated = await llm.extract_preferences(user_content, prefs)
+    prefs_updated = await llm.extract_preferences(user_content, prefs, on_usage=record)
     async with AsyncSessionLocal() as session:
         await _set_tenant(session, tenant_id)
         user_msg_id = await _persist_message(
@@ -244,7 +255,7 @@ async def handle_user_turn(
         history = await _load_history(session, conversation_id)
 
     parts: list[str] = []
-    async for delta in llm.stream_chat(system=system, messages=history):
+    async for delta in llm.stream_chat(system=system, messages=history, on_usage=record):
         parts.append(delta)
         yield {"type": "delta", "text": delta}
 
@@ -277,6 +288,14 @@ async def handle_user_turn(
         "id": str(assistant_msg_id),
         "content": assistant_content,
     }
+
+    # Account for the turn once the guest has their reply. Doing it here rather
+    # than per call means a caller who disconnects mid-stream still gets billed
+    # for what was generated, and record_usage swallows its own failures so
+    # accounting cannot break a completed turn.
+    for usage in spent:
+        await record_usage(tenant_id, usage)
+
     yield {"type": "done"}
 
 

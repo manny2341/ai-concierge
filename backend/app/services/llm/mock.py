@@ -14,7 +14,14 @@ import asyncio
 import re
 from collections.abc import AsyncIterator
 
-from app.services.llm.base import ChatMessage, PreferenceExtraction
+from app.services.llm.base import ChatMessage, PreferenceExtraction, TokenUsage, UsageSink
+
+
+def _estimate_tokens(text: str) -> int:
+    """Rough token count: ~4 characters per token. Only used by the mock, so
+    dev and test totals exercise the accounting without claiming accuracy."""
+    return max(1, len(text) // 4)
+
 
 # ─── Preference extraction rules ─────────────────────────────────────────────
 
@@ -298,15 +305,38 @@ class MockLLM:
         system: str,
         messages: list[ChatMessage],
         max_tokens: int = 800,
+        on_usage: UsageSink | None = None,
     ) -> AsyncIterator[str]:
         text = _compose_response(system, messages)
         for word in text.split(" "):
             yield word + " "
             await asyncio.sleep(0.015)
+        if on_usage is not None:
+            prompt = system + " ".join(m.content for m in messages)
+            on_usage(
+                TokenUsage(
+                    model=self.name,
+                    input_tokens=_estimate_tokens(prompt),
+                    output_tokens=_estimate_tokens(text),
+                    estimated=True,
+                )
+            )
 
     async def extract_preferences(
-        self, message: str, current: PreferenceExtraction
+        self,
+        message: str,
+        current: PreferenceExtraction,
+        on_usage: UsageSink | None = None,
     ) -> PreferenceExtraction:
+        if on_usage is not None:
+            on_usage(
+                TokenUsage(
+                    model=self.name,
+                    input_tokens=_estimate_tokens(message),
+                    output_tokens=0,
+                    estimated=True,
+                )
+            )
         data = current.model_dump()
 
         budget, period = _extract_budget(message)
