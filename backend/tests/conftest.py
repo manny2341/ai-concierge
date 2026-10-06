@@ -136,9 +136,14 @@ def _truncate_between_tests() -> Iterator[None]:
         autocommit=True,
     ) as conn:
         # tenants CASCADE covers properties, rooms, room_facilities, invites,
-        # documents, conversations, viewing_requests, audit_log, tenant_scoring_config.
-        # users CASCADE covers users_tenants.
-        conn.execute("TRUNCATE tenants, users RESTART IDENTITY CASCADE")
+        # documents, document_chunks, viewing_requests, audit_log and
+        # tenant_scoring_config. users CASCADE covers users_tenants.
+        #
+        # guests must be named explicitly: it has no foreign key to tenants, so
+        # CASCADE never reached it, and conversations -> guests means every
+        # conversation, message and recommendation survived the wipe too. Rows
+        # then accumulated across tests and leaked into count assertions.
+        conn.execute("TRUNCATE tenants, users, guests RESTART IDENTITY CASCADE")
         # Drop any tenant-scoped facility rows, keep the global catalog.
         conn.execute("DELETE FROM facilities WHERE tenant_id IS NOT NULL")
 
