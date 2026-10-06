@@ -41,7 +41,12 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://concierge:concierge_dev@localhost:5432/concierge_test
+      # Application traffic must use the restricted concierge_app role, which
+      # migration 0001 creates. The POSTGRES_USER role (concierge) is a
+      # superuser with rolbypassrls, so running the app as it silently disabled
+      # row-level security and every tenant-isolation test passed vacuously.
+      DATABASE_URL: postgresql://concierge_app:concierge_dev@localhost:5432/concierge_test
+      DATABASE_ADMIN_URL: postgresql://concierge:concierge_dev@localhost:5432/concierge_test
       REDIS_URL: redis://localhost:6379/0
       ENVIRONMENT: local
       # CI runs the suite natively, so /app from the dev image does not exist.
