@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -25,7 +24,7 @@ from app.logging_config import configure_logging, get_logger
 from app.services.chunker import approx_token_count, chunk_text
 from app.services.embeddings import get_embedder
 from app.services.parsers import ParserError, parse
-from app.services.storage import upload_root
+from app.services.storage import DocumentNotFoundError, StorageError, get_storage
 from app.worker import celery_app
 
 
@@ -75,18 +74,6 @@ async def _update_status(
         )
 
 
-def _resolve_local_path(source_url: str) -> Path:
-    """Dev-mode LocalStorage returns absolute URLs like
-    ``http://localhost:8080/uploads/<tenant>/documents/<id>.pdf``.
-    Turn that back into a path inside the container.
-    """
-    prefix = "/uploads/"
-    if prefix in source_url:
-        rel = source_url.split(prefix, 1)[1]
-        return upload_root() / rel
-    return Path(source_url)
-
-
 async def _mark_failed(tenant_id: str, document_id: UUID, error: str) -> None:
     async with AsyncSessionLocal() as session:
         await _set_tenant(session, tenant_id)
@@ -107,13 +94,19 @@ async def _embed_document_async(document_id_str: str, tenant_id: str) -> None:
         await _update_status(session, document_id, "processing")
         await session.commit()
 
-    path = _resolve_local_path(doc["source_url"])
-    if not path.exists():
-        log.error("embed.file_missing", path=str(path))
-        await _mark_failed(tenant_id, document_id, f"file not found at {path}")
+    # Ask the storage backend for the bytes rather than resolving a path. The
+    # worker shares no disk with the API once R2 is enabled, and the task used
+    # to keep its own copy of the upload root, which drifted from the setting.
+    try:
+        data = await get_storage().read_document(doc["source_url"])
+    except DocumentNotFoundError as e:
+        log.error("embed.document_missing", source_url=doc["source_url"], error=str(e))
+        await _mark_failed(tenant_id, document_id, str(e))
         return
-
-    data = path.read_bytes()
+    except StorageError as e:
+        log.error("embed.storage_error", source_url=doc["source_url"], error=str(e))
+        await _mark_failed(tenant_id, document_id, f"storage error: {e}")
+        return
 
     try:
         raw_text = parse(doc["mime_type"], data)

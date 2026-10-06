@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     r2_access_key_id: str = ""
     r2_secret_access_key: str = ""
     r2_bucket: str = "ai-concierge-dev"
+    # Public read address for the bucket: a custom domain, or the bucket's
+    # r2.dev URL. The S3 endpoint above is not publicly readable, so without
+    # this we could upload but never serve what we uploaded.
+    r2_public_base: str = ""
 
     sentry_dsn: str = ""
 

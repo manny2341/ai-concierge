@@ -168,15 +168,37 @@ retrieve nonsense once the real embedder is enabled.
 **Gate:** Phase 6 gate re-run against real embeddings — "what is the pet policy?" returns
 the correct chunk with source metadata.
 
-### 2.3 Storage
+### 2.3 Storage · ✅ IMPLEMENTED 2026-10-06 (needs credentials to verify)
 
-`services/storage.py` says the R2 upload path is *"a stub for Phase 10."* Local disk on
-Railway is ephemeral — **uploads will vanish on every redeploy.** This must be implemented,
-not just configured.
+`storage.py` was a single module whose R2 path was *"a stub for Phase 10."* It is now a
+provider package matching the LLM/embedding/email pattern: `base.py`, `local.py`, `r2.py`,
+with `get_storage()` selecting on configuration.
 
-- [ ] Implement the R2 branch of `save` (boto3 S3-compatible client).
-- [ ] Implement presigned-URL generation for direct browser upload (Phase 5 deliverable).
-- [ ] Verify an uploaded image survives a container restart.
+- [x] R2 backend implemented over boto3 against the S3 API. Two R2-specific details
+      that are easy to get wrong: the signing region must be the literal `"auto"`, and
+      the S3 endpoint is **not** a public read URL, so serving objects needs a separate
+      `R2_PUBLIC_BASE` (custom domain or `r2.dev`). The backend only activates when all
+      four R2 settings are present — a partial config would otherwise store references
+      nobody can fetch.
+- [x] boto3 is synchronous, so every call goes through `asyncio.to_thread`; blocking the
+      loop in a request handler would stall every other connection in the process.
+- [x] **Removed the worker's filesystem dependency.** `read_document()` on the Storage
+      protocol replaces path resolution in the Celery task, which had its own hardcoded
+      upload root. The API and worker share no disk in production, so the old design
+      could not have worked with R2 at all.
+- [x] 12 tests: 9 unit tests against moto's S3 emulation (keying, round-trip through the
+      persisted URL, content types, missing objects, URLs from another bucket, validation
+      before upload, failures surfacing as `StorageError`) and 3 end-to-end tests proving
+      an API upload lands in the bucket and the worker ingests it from there — with an
+      assertion that fails if anything touches local disk.
+- [ ] **Needs real credentials to close:** set the four R2 values, upload an image, and
+      confirm it survives `docker compose down && up` (and a Railway redeploy). moto
+      proves the code path; only real R2 proves the account setup.
+- [ ] **Deferred: presigned URLs for direct browser upload.** Uploads currently stream
+      through the API, which is correct and durable but means large files cross the
+      backend twice. Going direct changes the frontend upload contract (request a
+      presigned PUT, upload to R2, then confirm), so it is its own task rather than part
+      of this swap.
 
 ### 2.4 Email
 

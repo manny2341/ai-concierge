@@ -39,6 +39,10 @@ Estimated end-to-end: **~30 minutes** if all accounts are pre-provisioned.
 #   R2_ENDPOINT              (e.g. https://<account>.r2.cloudflarestorage.com)
 #   R2_ACCESS_KEY_ID
 #   R2_SECRET_ACCESS_KEY
+#   R2_PUBLIC_BASE           the bucket's PUBLIC read address — a custom domain,
+#                            or its r2.dev URL. Not the same as R2_ENDPOINT,
+#                            which is the S3 API and is not publicly readable.
+#                            Storage stays on local disk until all four are set.
 ```
 
 ### Railway (backend, worker, Postgres, Redis)
@@ -88,6 +92,7 @@ R2_ENDPOINT=...
 R2_ACCESS_KEY_ID=...
 R2_SECRET_ACCESS_KEY=...
 R2_BUCKET=ai-concierge-prod
+R2_PUBLIC_BASE=https://files.yourdomain.com
 
 RESEND_API_KEY=re_...
 EMAIL_FROM=AI Concierge <concierge@your-domain.com>
