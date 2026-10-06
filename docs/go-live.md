@@ -238,18 +238,43 @@ Phase 9's gate has still never been exercised against real delivery.
 
 ## Stage 3 — Unbuilt deliverables (2 days, parallelisable)
 
-### 3.1 The embeddable widget does not exist
+### 3.1 The embeddable widget · ✅ DONE 2026-10-06
 
-`frontend/public/` is empty. The hosted chat page at `/c/[slug]` works; the
-`<script src=".../widget.js" data-tenant="slug">` embed from the Phase 7 spec was never built.
+`frontend/public/` was empty — the hosted chat page worked, but the
+`<script src=".../widget.js" data-tenant="slug">` embed from the Phase 7 spec did not
+exist. This is how a hotel puts the product on its own site; without it the offering is
+"send your guests to our URL," which is a much weaker sell.
 
-This matters commercially: it is how a hotel puts the product on their own site. Without it
-the offering is "send your guests to our URL," which is a much weaker sell.
+- [x] `public/widget.js` — dependency-free, no build step. Renders into a **shadow root**:
+      a host site's global `button {}` rules reaching into the widget is the most common
+      way embeds break.
+- [x] The iframe is created on first open, not on load. An eager iframe would start a chat
+      session for every visitor who never clicks, inflating conversation counts and
+      spending LLM budget per pageview.
+- [x] `?embed=1` on the chat page drops the standalone chrome and adds a close button that
+      posts to the parent. The widget honours messages **only** from its own origin —
+      any page can postMessage into that window.
+- [x] Keyboard and screen-reader support: Escape closes, `aria-expanded` tracks state,
+      focus returns to the launcher. Full-screen under 480px. Honours
+      `prefers-reduced-motion`. `window.AIConcierge.open()` for a tenant's own link.
+- [x] **Frame headers fixed, which were a live clickjacking hole.** Nothing was set at all,
+      so *the authenticated dashboard was framable by any site*. Now `frame-ancestors
+      'none'` by default, with `/c/*` and `/widget.js` excluded from that rule rather than
+      overriding it — Next applies the last match, which would leave an empty
+      `X-Frame-Options`, and browsers disagree on whether an invalid value means "ignore"
+      or "deny". Not sending it is the only unambiguous way to permit framing. Verified
+      with curl against all three route classes.
+- [x] Tested on a genuine third-party origin (a host page on a different port with
+      deliberately hostile global CSS), plus **18 jsdom tests** in CI covering style
+      isolation, lazy iframe creation, slug encoding, the origin check on postMessage,
+      double-paste protection, and the keyboard path.
+- [x] Dashboard → **Embed** page gives each tenant their copy-paste snippet, the optional
+      attributes, and a direct link for tenants with no website.
 
-- [ ] Build `widget.js`: injects a styled iframe pointing at `/c/{slug}`, handles open/close
-      and mobile viewport.
-- [ ] Configure CORS and frame-ancestors to allow embedding on tenant domains.
-- [ ] Test on a third-party page.
+**Note:** `frame-ancestors *` lets any site embed the public chat, which is how Intercom
+and Drift work and carries little risk for an unauthenticated page. Restricting it to each
+tenant's declared domains would be a hardening follow-up, and needs a domain field per
+tenant first.
 
 ### 3.2 AI eval CI job
 
