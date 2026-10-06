@@ -1,7 +1,8 @@
 """File storage abstraction.
 
-In dev mode (no R2 credentials), files land in ``/app/uploads`` and are served
-via a FastAPI static mount. Public URL points at localhost.
+In dev mode (no R2 credentials), files land under the ``UPLOAD_ROOT`` setting
+(``/app/uploads`` in the container) and are served via a FastAPI static mount.
+Public URL points at localhost.
 
 When R2 credentials are configured, this module's `save` will upload to R2
 and return the public bucket URL. That path is a stub for Phase 10.

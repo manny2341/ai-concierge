@@ -25,6 +25,7 @@ from app.logging_config import configure_logging, get_logger
 from app.services.chunker import approx_token_count, chunk_text
 from app.services.embeddings import get_embedder
 from app.services.parsers import ParserError, parse
+from app.services.storage import upload_root
 from app.worker import celery_app
 
 
@@ -82,7 +83,7 @@ def _resolve_local_path(source_url: str) -> Path:
     prefix = "/uploads/"
     if prefix in source_url:
         rel = source_url.split(prefix, 1)[1]
-        return Path("/app/uploads") / rel
+        return upload_root() / rel
     return Path(source_url)
 
 
