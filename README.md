@@ -2,7 +2,17 @@
 
 AI-powered concierge SaaS for hotels, student accommodations, estate agents, and property management companies. Guests chat instead of filling forms; the assistant recommends the right room and books the viewing.
 
-**Status:** Phase 2 complete — repo scaffolded, `docker compose up` boots the dev environment. See [`docs/roadmap.md`](docs/roadmap.md) for the full delivery plan.
+**Status:** MVP feature-complete and tested; **not yet deployed, and not yet
+connected to any real AI provider.**
+
+All ten roadmap phases are built — 155 backend tests and 28 frontend tests pass
+in CI. The gap to a live pilot is credentials and provisioning, not features:
+with no API keys set, the app runs on a deterministic mock LLM and a hash-based
+fake embedder, so retrieval and reply quality are currently unmeasured.
+
+See [`docs/go-live.md`](docs/go-live.md) for exactly what remains, what is
+already done, and which items need credentials only the owner can supply.
+[`docs/roadmap.md`](docs/roadmap.md) has the original delivery plan.
 
 ---
 
@@ -15,6 +25,12 @@ AI-powered concierge SaaS for hotels, student accommodations, estate agents, and
 | [`docs/database-design.md`](docs/database-design.md) | Postgres schema, ERD, RLS, migrations |
 | [`docs/architecture.md`](docs/architecture.md) | System diagram, request flows, RAG pipeline, auth model |
 | [`docs/roadmap.md`](docs/roadmap.md) | Phased delivery plan with acceptance gates |
+| [`docs/go-live.md`](docs/go-live.md) | **Demo → production readiness: what is done, what is left, what needs credentials** |
+| [`docs/deployment.md`](docs/deployment.md) | Provisioning checklist for Railway, Vercel, R2 |
+| [`docs/runbooks/`](docs/runbooks/) | LLM outage, DB failover, secret rotation, GDPR requests |
+| [`docs/operations.md`](docs/operations.md) | Monitoring, alerting, and what on-call means here |
+| [`docs/legal/`](docs/legal/) | Privacy policy, terms, DPA and sub-processor drafts (unreviewed) |
+| [`infra/`](infra/) | Railway, Vercel and R2 configuration |
 
 ## Stack (summary)
 
@@ -72,7 +88,26 @@ make lint            # ruff · black · mypy · eslint · tsc
 make format          # auto-fix
 make db-shell        # psql shell
 make install-hooks   # install pre-commit hooks
+make reembed         # re-embed documents after changing the embedding provider
+make purge-dry-run   # show what data retention would delete
 ```
+
+### Running without API keys
+
+Every external provider has a local fallback, so the stack boots and the whole
+test suite passes with no credentials at all:
+
+| Unset | Falls back to | Consequence |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | `MockLLM` | Rule-based replies. Fine for development; it does not answer factual questions. |
+| `OPENAI_API_KEY` | `FakeEmbedder` | Hash-based vectors. Retrieval "works" but is not semantic. |
+| `R2_*` | Local disk | Uploads do not survive a container rebuild. |
+| `RESEND_API_KEY` | Logged outbox | No email is sent. |
+| `SUPABASE_JWKS_URL` | Dev HS256 tokens | Local only — the app **refuses to start** in production like this. |
+
+This is why `docs/go-live.md` exists: the fallbacks are convenient in
+development and dangerous in production, so each one has to be switched over
+deliberately.
 
 ### First-time local install (needed for pre-commit, editor tooling)
 

@@ -325,11 +325,26 @@ run today means "the harness works".
 That number currently says nothing about real-world recommendation quality. This is the
 single biggest unknown in the project.
 
-- [ ] Re-run the Phase 8 golden-set gate with real embeddings. Expect the score to move.
-- [ ] Re-tune scoring weights if it regresses.
-- [ ] Run the k6 load test (`load-test/chat.js`) at 100 concurrent sessions against staging,
-      not production. Watch p95 latency and LLM spend.
-- [ ] Confirm the cold-start fallback fires when a tenant has <3 candidate rooms.
+- [x] **Cold-start fallback implemented** (2026-10-06). It did not exist. The prefilter
+      capped price at budget x 1.3 and returned an empty list when nothing survived, so a
+      guest whose budget sat under every room's price — or a two-room pilot tenant, the
+      exact case the risk register names — was shown nothing. The prefilter is now re-run
+      without its ceiling below three candidates. 5 tests.
+- [x] **Found and fixed an inflated match score** while testing that. Every sub-scorer
+      returns 1.0 for an unstated preference, which its docstring calls "neither rewards
+      nor penalises" — but in a weighted sum a 1.0 carries full weight. A guest who
+      mentioned only a budget saw every room at ~70%, and a room nine times over budget
+      was presented as a 70% match. The total is now renormalised over the dimensions the
+      guest actually stated; the same room reports 0%.
+      **Precisely:** this does not change ranking — the inflation was uniform across rooms
+      — and the golden set measured 20/20 before and after, verified by stashing the
+      change. What was wrong was only the number shown to guests, which is the number they
+      act on.
+- [ ] **YOURS:** re-run the golden set with real embeddings. Note that scoring is
+      attribute-based and does not use embeddings at all, so the 85% gate should hold;
+      what real embeddings change is *retrieval* quality, measured by the Stage 3.2 evals.
+- [ ] **YOURS:** run the k6 load test against staging, not production. Watch p95 latency
+      and LLM spend together — the second is now visible on the analytics overview.
 
 **Gate:** ≥85% top-3 accuracy with real embeddings, and the load test passes without errors.
 
@@ -339,15 +354,32 @@ single biggest unknown in the project.
 
 Follow `deployment.md` for provisioning. Additions it does not cover:
 
-- [ ] Stand up a **staging** environment first. Do not let production be the first real deploy.
-- [ ] `infra/railway/`, `infra/vercel/`, `infra/r2/` are empty directories — either populate
-      them with the real configs or delete them so they stop implying coverage that isn't there.
-- [ ] `deploy.yml` triggers on every push to `main` with no manual approval gate. Add one,
-      or require staging to pass first.
-- [ ] Run Alembic migrations against prod once, per `deployment.md` §1.
-- [ ] Configure automated Postgres backups **and restore one into staging to prove it works.**
-      An untested backup is not a backup.
-- [ ] Wire Sentry and confirm a test exception arrives.
+- [x] **Production deploys are now gated** (2026-10-06). `deploy.yml` shipped to prod on
+      every push to `main`, so a bad merge reached tenants before anyone looked. Now a
+      push deploys **staging**; production needs a `v*` tag or a manual run, and is
+      attached to a `production` environment. Its smoke test was also hardcoded to
+      `your-domain.com` — it could only ever fail — and now reads per-environment
+      variables, failing with a clear message if they are unset.
+- [x] **`infra/` populated.** It held only a README promising configs that did not exist.
+      Now: Railway service definitions for API and worker, a Vercel project config, the
+      bucket CORS policy, and `env.manifest.md` listing every variable, what it does, and
+      what breaks *silently* without it — the dangerous ones degrade to a local default
+      rather than refusing to start.
+- [x] Two traps recorded while writing those: **Vercel's Git integration must be disabled
+      for production**, or it reintroduces exactly the ungated deploy that was just fixed;
+      and R2's CORS stays `GET`/`HEAD` until presigned browser upload ships.
+- [ ] **YOURS:** turn on the approval. Settings → Environments → `production` → Required
+      reviewers. Declaring the environment is all a workflow can do; the gate is a repo
+      setting. **Needs GitHub Pro on a private repo**, like branch protection.
+- [ ] **YOURS:** set `API_BASE_URL` and `APP_BASE_URL` as environment variables per
+      environment, or the smoke test fails by design.
+- [ ] **YOURS:** stand up staging first. Do not let production be the first real deploy.
+- [ ] **YOURS:** configure Postgres backups **and restore one into staging.** The check
+      that matters is that guest email *decrypts* afterwards — if `KEK_BASE64` was ever
+      regenerated, the data restores and every contact detail is silently unreadable.
+- [ ] **YOURS:** wire Sentry — and verify it scrubs request bodies first. A chat request
+      body is guest input, so an unscrubbed Sentry is an undisclosed processor of personal
+      data (see `legal/sub-processors.md`).
 
 **Gate:** the smoke test in `deployment.md` §2 passes against the live URL.
 
@@ -358,14 +390,39 @@ Follow `deployment.md` for provisioning. Additions it does not cover:
 This product stores guest PII and makes automated recommendations. That carries obligations
 beyond the code.
 
-- [ ] **Privacy policy and terms** published and linked from the chat widget.
-- [ ] A GDPR lawful basis for processing guest data, and a data processing agreement with
-      the pilot tenant — you are their processor.
-- [ ] Verify the export and delete endpoints work end-to-end against production data,
-      and follow `runbooks/gdpr-dsr.md` once as a drill.
-- [ ] Disclose AI use to guests in the chat UI.
-- [ ] Confirm sub-processors (Anthropic, OpenAI, Supabase, Cloudflare, Resend) are listed.
-- [ ] Decide the data retention window and implement deletion for it.
+- [x] **Retention implemented** (2026-10-06). It was specified in three documents —
+      `database-design.md` §7, TRD line 99, PRD open question 4 — and implemented in
+      none, so transcripts holding the guest PII that `crypto.py` exists to protect
+      accumulated indefinitely. That is a GDPR storage-limitation failure, not untidiness.
+      Migration 0006 adds a per-tenant window; `services/retention.py` hard-deletes
+      nightly at 02:30 UTC. Hard, not a soft flag — a flag leaves the PII in place.
+      Capped at 5000/run so a mistyped one-day window warns instead of destroying a
+      history. 10 tests. `docker-compose`'s worker gained `--beat`, because a schedule
+      nothing runs is a document.
+- [x] **AI use disclosed in the chat UI.** States that it is an AI, that it can be wrong,
+      that messages are shared with the property's staff, and not to send payment details.
+      Next to the input, not in a footer — it has to be visible when someone decides what
+      to type. Links to the privacy policy when `NEXT_PUBLIC_PRIVACY_POLICY_URL` is set,
+      and still shows the sentence when it isn't.
+- [x] **Sub-processors listed** — `legal/sub-processors.md`, derived from the providers the
+      code actually calls. It flags that **Sentry is the risk**: error reports can carry
+      request bodies, and a chat request body is guest input.
+- [x] **Drafts written** for review, grounded in the system's real behaviour rather than a
+      template: `legal/privacy-policy.md`, `terms-of-service.md`, `dpa.md`,
+      `retention.md`. The DPA gets the direction right — the tenant is the controller, you
+      are the processor — and its security section separates what is implemented from what
+      is not.
+- [ ] **YOURS: a solicitor must read all of it.** These are drafts with
+      `[SQUARE BRACKET]` placeholders, not documents to sign. Liability caps and the
+      lawful basis in particular need professional drafting.
+- [ ] **YOURS:** sign a DPA with the pilot tenant **before** any real guest data is
+      processed. Processing without one is itself a gap, separate from the policies.
+- [ ] **YOURS:** publish the privacy policy and set `NEXT_PUBLIC_PRIVACY_POLICY_URL`.
+- [ ] **YOURS:** a DPIA. Automated suggestions about housing invite one.
+- [ ] **YOURS:** decide the open question in `legal/retention.md` — guests are deliberately
+      not purged on a timer, because a viewing request may reference them, and there is
+      currently **no outer limit**. Pick one.
+- [ ] **YOURS:** drill `runbooks/gdpr-dsr.md` once, and time it. The deadline is a month.
 
 ---
 
@@ -382,15 +439,41 @@ beyond the code.
 
 ## Summary of true blockers
 
-Everything else is sequencing. These four will bite:
+Everything buildable without credentials is done. What remains is provisioning,
+money and signatures — and one judgement call.
 
-1. ~~**Auth fails open in production**~~ — fixed in Stage 1.1.
-2. **R2 storage is unimplemented** (Stage 2.3) — `boto3` is declared but never
-   imported; Railway's disk is ephemeral, so uploads vanish on every redeploy.
-   This is the only remaining piece of unwritten MVP code.
-3. **Recommendation quality is unmeasured** (Stage 4) — the 85% figure was
-   measured against the fake hash-based embedder and means nothing yet.
-4. **Nothing has ever talked to a real provider** (Stage 2) — no real LLM call,
-   no real embedding, no email actually delivered.
-5. **No deployment exists** (Stage 5) — `deploy.yml` fails immediately for want
-   of Railway and Vercel secrets.
+### Needs your credentials
+
+1. **No provider has ever been called.** No real LLM reply, no real embedding, no
+   email delivered, no object in a bucket. Every fallback works, which is exactly
+   what makes this dangerous: the app looks healthy while measuring nothing.
+2. **Nothing is deployed.** Staging does not exist. `deploy.yml` is now correct but
+   has never run against a real target.
+3. **Recommendation quality is still unmeasured against real embeddings** — though
+   scoring is attribute-based, so what real embeddings change is retrieval, which
+   the Stage 3.2 evals measure.
+
+### Needs your decisions
+
+4. **`LLM_MONTHLY_TOKEN_CAP` defaults to 0 — unlimited.** Right for dev, wrong for
+   a pilot. Pick a number.
+5. **Guests have no outer retention limit** (`legal/retention.md`). Deliberate, and
+   the item most likely to change after legal review.
+6. **The legal drafts are unreviewed.** A DPA must be signed before real guest data
+   is processed.
+
+### Needs money
+
+7. **GitHub Pro**, for the two protections that are currently declared but not
+   enforced: branch protection on `main`, and the production deploy approval.
+
+### Still unbuilt, deliberately
+
+8. **Presigned direct-browser upload** — uploads stream through the API, which is
+   correct but means large files cross the backend twice. Changes the frontend
+   contract, so it is its own task.
+9. **An LLM-judge eval scorer** — the current ones are lexical and cannot tell a
+   grounded paraphrase from a lucky word match. `scoring.py` is shaped for one.
+10. **Per-tenant embed domain allowlisting** — `frame-ancestors *` lets any site
+    embed the public chat, as Intercom and Drift do. Tightening it needs a domain
+    field per tenant first.

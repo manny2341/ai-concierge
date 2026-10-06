@@ -226,11 +226,30 @@ export function ChatWindow({
  * be visible at the moment someone decides what to type.
  */
 function AiDisclosure() {
+  // Unset until the policy is published, in which case the sentence is still
+  // shown — the disclosure is the obligation, the link is the courtesy. Better
+  // a disclosure with no link than a link to a 404.
+  const privacyUrl = process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL;
+
   return (
     <p className="pt-2 text-center text-[11px] leading-relaxed text-muted-foreground">
       You&apos;re chatting with an AI assistant, not a person. It can make mistakes — please
       confirm anything important with the team. What you send is used to suggest rooms and is
       shared with this property&apos;s staff. Don&apos;t include payment details or ID numbers.
+      {privacyUrl ? (
+        <>
+          {" "}
+          <a
+            href={privacyUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="underline hover:text-foreground"
+          >
+            Privacy policy
+          </a>
+          .
+        </>
+      ) : null}
     </p>
   );
 }
