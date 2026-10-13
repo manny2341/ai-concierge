@@ -156,11 +156,17 @@ vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY production
 vercel env add BACKEND_URL production     # → https://api.your-domain.com
 vercel env add NEXT_PUBLIC_APP_URL production  # → https://app.your-domain.com
 vercel env add NEXT_PUBLIC_SENTRY_DSN production
+# Used during builds to upload source maps; keep the auth token server-only.
+vercel env add SENTRY_ORG production
+vercel env add SENTRY_PROJECT production
+vercel env add SENTRY_AUTH_TOKEN production
 vercel --prod
 ```
 
-`NEXT_PUBLIC_SENTRY_DSN` is reserved for frontend monitoring; the current
-implemented Sentry integration is the Railway backend's `SENTRY_DSN`.
+`NEXT_PUBLIC_SENTRY_DSN` enables browser, server, and edge-runtime error capture.
+`SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` enable source-map uploads
+during the Vercel build. The token is not exposed to the browser. Railway's
+backend and worker both use `SENTRY_DSN`.
 
 ### Domain + TLS
 

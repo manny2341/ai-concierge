@@ -3,9 +3,24 @@
 from celery import Celery
 from celery.schedules import crontab
 
+from app import __version__
 from app.config import get_settings
 
 _settings = get_settings()
+
+if _settings.sentry_dsn:
+    import sentry_sdk
+    from sentry_sdk.integrations.celery import CeleryIntegration
+
+    sentry_sdk.init(
+        dsn=_settings.sentry_dsn,
+        environment=_settings.environment,
+        release=f"ai-concierge@{__version__}",
+        traces_sample_rate=0.1 if _settings.environment == "production" else 1.0,
+        profiles_sample_rate=0.1 if _settings.environment == "production" else 0.0,
+        send_default_pii=False,
+        integrations=[CeleryIntegration(propagate_traces=True)],
+    )
 
 celery_app = Celery(
     "ai_concierge",
