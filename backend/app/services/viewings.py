@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.db.session import AsyncSessionLocal
 from app.services.crypto import decrypt_for_tenant, encrypt_for_tenant
-from app.services.email import EmailAttachment, EmailMessage, get_emailer
+from app.services.email import EmailAttachment, EmailMessage, send_email_safely
 from app.services.ics import build_viewing_ics
 
 
@@ -206,16 +206,16 @@ async def create_viewing_request(
             f"{(' · ' + guest_phone) if guest_phone else ''}\n"
             f"\nConfirm or decline in your dashboard."
         )
-        emailer = get_emailer()
         settings = get_settings()
-        await emailer.send(
+        await send_email_safely(
             EmailMessage(
                 to=to_addrs,
                 subject=subject,
                 text_body=body,
                 from_addr=settings.email_from,
                 reply_to=guest_email,
-            )
+            ),
+            notification_type="viewing.requested.staff",
         )
     return viewing_id
 
@@ -284,7 +284,6 @@ async def update_viewing_status(
     # Assemble + send guest email.
     if guest_email:
         settings = get_settings()
-        emailer = get_emailer()
         if new_status == "confirmed":
             location_bits = [b for b in (row["address_line1"], row["city"], row["postcode"]) if b]
             location = ", ".join(location_bits) or None
@@ -306,7 +305,7 @@ async def update_viewing_status(
                 + (f"Where: {location}\n" if location else "")
                 + "\nThe calendar invite (.ics) is attached."
             )
-            await emailer.send(
+            await send_email_safely(
                 EmailMessage(
                     to=[guest_email],
                     subject=subject,
@@ -320,7 +319,8 @@ async def update_viewing_status(
                             content=ics,
                         )
                     ],
-                )
+                ),
+                notification_type="viewing.confirmed.guest",
             )
         elif new_status == "declined":
             subject = f"[{tenant_name}] Viewing request update"
@@ -329,14 +329,15 @@ async def update_viewing_status(
                 f"{row['property_name']} couldn't be accommodated for that slot.\n"
                 f"Reply to this email to arrange another time."
             )
-            await emailer.send(
+            await send_email_safely(
                 EmailMessage(
                     to=[guest_email],
                     subject=subject,
                     text_body=body,
                     from_addr=settings.email_from,
                     reply_to=actor_email,
-                )
+                ),
+                notification_type="viewing.declined.guest",
             )
 
     return dict(row)

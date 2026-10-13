@@ -42,10 +42,11 @@ function lastCall() {
 }
 
 describe("apiFetch", () => {
-  it("prefixes the path with the backend URL and API version", async () => {
+  it("prefixes the path with the configured backend URL and API version", async () => {
     fetchMock.mockResolvedValue(reply(200, { ok: true }));
     await apiFetch("/health/live");
-    expect(lastCall().url).toBe("http://localhost:8080/api/v1/health/live");
+    const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8080";
+    expect(lastCall().url).toBe(`${backendUrl}/api/v1/health/live`);
   });
 
   it("never caches — stale tenant data would leak across requests", async () => {

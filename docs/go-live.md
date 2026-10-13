@@ -1,6 +1,6 @@
 # Demo → Live: Go-Live Plan
 
-**Status at time of writing:** all 10 roadmap phases are code-complete; 155 backend and
+**Status at time of writing:** all 10 roadmap phases are code-complete; 158 backend and
 28 frontend tests pass, but every external integration runs on its mock path and nothing
 is deployed.
 This document covers the gap between "runs on a laptop" and "a paying tenant depends on it."
@@ -224,14 +224,16 @@ with `get_storage()` selecting on configuration.
 `services/email/resend_emailer.py` posts to the Resend API with attachment support,
 `get_emailer()` switches to it automatically once `RESEND_API_KEY` is set, and
 `services/viewings.py` already wires both the manager notification and the guest
-confirmation with the ICS attachment. No code is needed here — only the key.
+confirmation with the ICS attachment. Delivery is best-effort: the database mutation
+remains successful during an email outage, while a redacted event records the failure.
 Phase 9's gate has still never been exercised against real delivery.
 
 - [ ] Set `RESEND_API_KEY`; confirm the provider switches off `MockEmailer`.
 - [ ] Verify SPF/DKIM on the sending domain, or confirmations land in spam.
 - [ ] Run the Phase 9 gate end to end and time it.
-- [ ] Send failures to Sentry — delivery currently fails silently by design, so
-      a misconfigured key looks identical to success.
+- [x] Failed deliveries emit a PII-safe structured log and Sentry event with only the
+      provider, notification type, and exception class. Provider responses, recipients,
+      message bodies, and stack locals are deliberately excluded. Three regression tests.
 
 **Gate:** Phase 9 gate passes end-to-end with real email delivery.
 

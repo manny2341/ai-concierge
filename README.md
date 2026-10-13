@@ -5,7 +5,7 @@ AI-powered concierge SaaS for hotels, student accommodations, estate agents, and
 **Status:** MVP feature-complete and tested; **not yet deployed, and not yet
 connected to any real AI provider.**
 
-All ten roadmap phases are built — 155 backend tests and 28 frontend tests pass
+All ten roadmap phases are built — 158 backend tests and 28 frontend tests pass
 in CI. The gap to a live pilot is credentials and provisioning, not features:
 with no API keys set, the app runs on a deterministic mock LLM and a hash-based
 fake embedder, so retrieval and reply quality are currently unmeasured.

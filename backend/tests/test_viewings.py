@@ -10,7 +10,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from httpx import AsyncClient
 
+from app.services import email as email_service
 from app.services.email import outbox
+from app.services.email.base import EmailMessage
 from app.services.ics import build_viewing_ics
 
 
@@ -160,6 +162,49 @@ async def test_decline_flow_sends_apology_no_ics(client: AsyncClient) -> None:
     mail = outbox[-1]
     assert mail.to == ["decline@example.com"]
     assert not mail.attachments, "no ICS on decline"
+
+
+async def test_email_outage_does_not_fail_persisted_viewing(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class FailingEmailer:
+        name = "resend"
+
+        async def send(self, message: EmailMessage) -> str:
+            raise RuntimeError("simulated provider outage")
+
+    sentry_events: list[str] = []
+    monkeypatch.setattr(email_service, "_provider", FailingEmailer())
+    monkeypatch.setattr(
+        email_service.sentry_sdk,
+        "capture_message",
+        lambda message, **_kwargs: sentry_events.append(message),
+    )
+
+    owner_token, slug = await _signup(client)
+    _pid, room_id = await _seed_property_and_room(client, owner_token)
+    session = (await client.post("/api/v1/chat/session", json={"tenant_slug": slug})).json()
+
+    created = await client.post(
+        f"/api/v1/chat/{session['session_id']}/viewings",
+        json={
+            "room_id": room_id,
+            "preferred_datetime": (datetime.now(tz=UTC) + timedelta(days=1)).isoformat(),
+            "guest_email": "outage@example.com",
+            "guest_name": "Outage Test",
+        },
+        headers={"X-Chat-Session-Token": session["session_token"]},
+    )
+    assert created.status_code == 201, created.text
+
+    confirmed = await client.patch(
+        f"/api/v1/viewings/{created.json()['id']}",
+        json={"status": "confirmed"},
+        headers=_h(owner_token),
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["status"] == "confirmed"
+    assert sentry_events == ["email delivery failed", "email delivery failed"]
 
 
 async def test_viewing_tenant_isolation(client: AsyncClient) -> None:
