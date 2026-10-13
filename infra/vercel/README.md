@@ -10,7 +10,7 @@ project — it is kept here as the reviewed source of truth; copy it to
 |---|---|---|
 | Root directory | `frontend` | The repo is a monorepo. |
 | Framework preset | Next.js | — |
-| Node version | 22 | Matches CI and the Dockerfile. |
+| Node version | 22.x | `package.json` enforces the 22.22.2 dependency floor; CI and Docker pin that patch release. |
 | Region | `lhr1` (London) | Tenants and the Railway backend are UK/EU; a US region adds a round trip to every server render. |
 
 `github.silent` stops Vercel commenting on every push — CI already reports.
@@ -23,6 +23,12 @@ integration for production** and let the workflow drive it, so production stays
 behind the `production` environment's approval.
 
 Previews on pull requests are fine to leave on.
+
+Create separate Vercel projects for staging and production. In the matching
+GitHub environment, set `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, and
+`VERCEL_TOKEN` for that project. The deploy workflow uses `--prod` deliberately:
+it promotes to the stable domain of the environment-selected project, so the
+staging smoke test never targets a disposable preview URL.
 
 ## Environment variables
 

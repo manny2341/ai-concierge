@@ -58,7 +58,7 @@ ai-concierge/
 
 ## Getting started
 
-Prereqs: Docker Desktop, Node 22 + pnpm 9 (for local frontend commands), Python 3.12 (for local backend commands, optional).
+Prereqs: Docker Desktop, Node 22.22.2 (or another version allowed by `frontend/package.json`) + pnpm 9, and optionally Python 3.12 for local backend commands.
 
 ```bash
 # 1. Copy env files

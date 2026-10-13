@@ -1,7 +1,8 @@
 # Demo → Live: Go-Live Plan
 
-**Status at time of writing:** all 10 roadmap phases are code-complete and 72/72 backend
-tests pass, but every external integration runs on its mock path and nothing is deployed.
+**Status at time of writing:** all 10 roadmap phases are code-complete; 155 backend and
+28 frontend tests pass, but every external integration runs on its mock path and nothing
+is deployed.
 This document covers the gap between "runs on a laptop" and "a paying tenant depends on it."
 
 `deployment.md` covers *provisioning* (how to create the Railway/Vercel/R2 resources).
@@ -360,6 +361,13 @@ Follow `deployment.md` for provisioning. Additions it does not cover:
       attached to a `production` environment. Its smoke test was also hardcoded to
       `your-domain.com` — it could only ever fail — and now reads per-environment
       variables, failing with a clear message if they are unset.
+- [x] **Environment isolation repaired** (2026-10-13). The workflow selected a staging
+      label but still migrated `PROD_DATABASE_*` secrets and deployed the frontend
+      without attaching the staging environment. Migration and Vercel jobs now inherit
+      the selected GitHub environment, using same-named environment-scoped credentials;
+      the reusable CI workflow also declares `workflow_call`, so deploys can actually
+      invoke it, with a separate concurrency group so it cannot cancel its own caller.
+      Staging and production must use separate Vercel project IDs.
 - [x] **`infra/` populated.** It held only a README promising configs that did not exist.
       Now: Railway service definitions for API and worker, a Vercel project config, the
       bucket CORS policy, and `env.manifest.md` listing every variable, what it does, and
@@ -433,7 +441,7 @@ beyond the code.
 - [ ] Dry-run each runbook once — `llm-outage.md`, `db-failover.md`, `secret-rotation.md` —
       before you need them under pressure.
 - [ ] Define what "on call" means for a solo operator, and what the pilot tenant is promised.
-- [ ] Update `README.md` — it still says "Phase 2 complete."
+- [x] `README.md` now reflects the code-complete, pre-deployment state.
 
 ---
 

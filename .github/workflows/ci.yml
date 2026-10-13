@@ -1,12 +1,22 @@
 name: CI
 
 on:
+  workflow_call:
+    inputs:
+      concurrency_suffix:
+        description: "Keeps a caller's CI run separate from standalone CI"
+        required: false
+        type: string
+        default: reusable
   push:
     branches: [main]
   pull_request:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A called workflow inherits the caller's github.workflow name. A fixed
+  # suffix prevents reusable CI from sharing the deploy workflow's concurrency
+  # group and cancelling its own caller.
+  group: ci-${{ inputs.concurrency_suffix || github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -92,7 +102,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.22.2"
           cache: "pnpm"
           cache-dependency-path: frontend/pnpm-lock.yaml
 

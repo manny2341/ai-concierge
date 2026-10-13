@@ -1,6 +1,6 @@
 # Deployment Checklist
 
-Production stack:
+Production stack (mirror it with isolated staging projects/resources before launch):
 - **Frontend** — Vercel (Next.js 15 · Node 22 runtime)
 - **Backend + worker** — Railway (Docker, `uvicorn`/`celery` from `backend/Dockerfile`)
 - **Postgres 16 + pgvector** — Railway managed
@@ -21,6 +21,12 @@ Estimated end-to-end: **~30 minutes** if all accounts are pre-provisioned.
 - [ ] Domain registered somewhere (Cloudflare/Namecheap/etc.)
 - [ ] Sentry project (optional but recommended)
 - [ ] Anthropic + OpenAI + Resend API keys ready (or run Phase 10 with mocks and swap later)
+
+The GitHub Actions workflow expects separate `staging` and `production`
+environments. Give each environment its own `RAILWAY_TOKEN`, `DATABASE_URL`,
+`DATABASE_ADMIN_URL`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`.
+The names stay the same; GitHub selects the values through the job's environment.
+Never put production database credentials in repository-level secrets used by staging.
 
 ## 1. Provision cloud resources
 

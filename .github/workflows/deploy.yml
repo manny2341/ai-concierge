@@ -29,6 +29,8 @@ concurrency:
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
+    with:
+      concurrency_suffix: deploy
 
   # Single source of truth for which environment this run targets, so no job
   # has to re-derive it from the trigger.
@@ -71,8 +73,9 @@ jobs:
           token: ${{ secrets.RAILWAY_TOKEN }}
 
   migrate:
-    needs: deploy-backend
+    needs: [target, deploy-backend]
     runs-on: ubuntu-latest
+    environment: ${{ needs.target.outputs.env }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -84,13 +87,14 @@ jobs:
       - name: Alembic upgrade head
         working-directory: backend
         env:
-          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
-          DATABASE_ADMIN_URL: ${{ secrets.PROD_DATABASE_ADMIN_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_ADMIN_URL: ${{ secrets.DATABASE_ADMIN_URL }}
         run: alembic upgrade head
 
   deploy-frontend:
-    needs: ci
+    needs: target
     runs-on: ubuntu-latest
+    environment: ${{ needs.target.outputs.env }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -98,7 +102,7 @@ jobs:
           version: 9.15.0
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.22.2"
           cache: "pnpm"
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: Install
