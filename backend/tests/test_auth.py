@@ -11,7 +11,11 @@ Flow:
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 from httpx import AsyncClient
+
+from app.auth.jwt import issue_dev_token
 
 
 async def _signup(client: AsyncClient, email: str, workspace: str) -> tuple[str, str]:
@@ -59,6 +63,24 @@ async def test_login_wrong_password_rejected(client: AsyncClient) -> None:
         json={"email": "bad@example.com", "password": "wrong"},
     )
     assert r.status_code == 401
+
+
+async def test_hosted_auth_bootstrap_is_idempotent(client: AsyncClient) -> None:
+    subject = uuid4()
+    token = issue_dev_token(user_id=str(subject), email="hosted@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+    body = {"full_name": "Hosted Owner", "workspace_name": "Hosted Rooms"}
+
+    first = await client.post("/api/v1/auth/bootstrap", json=body, headers=headers)
+    assert first.status_code == 200, first.text
+    second = await client.post("/api/v1/auth/bootstrap", json=body, headers=headers)
+    assert second.status_code == 200, second.text
+    assert second.json()["id"] == first.json()["id"]
+
+    tenant = await client.get("/api/v1/tenants/current", headers=headers)
+    assert tenant.status_code == 200, tenant.text
+    assert tenant.json()["name"] == "Hosted Rooms"
+    assert tenant.json()["plan"] == "trial"
 
 
 async def test_invite_then_accept_end_to_end(client: AsyncClient) -> None:
@@ -114,6 +136,32 @@ async def test_invite_then_accept_end_to_end(client: AsyncClient) -> None:
     roles = {m["email"]: m["role"] for m in members}
     assert roles["chef@example.com"] == "owner"
     assert roles["sous@example.com"] == "manager"
+
+
+async def test_authenticated_identity_can_accept_invite(client: AsyncClient) -> None:
+    owner_token, _ = await _signup(client, "host@example.com", "Hosted Team")
+    invite = await client.post(
+        "/api/v1/invites",
+        json={"email": "hosted-manager@example.com", "role": "manager"},
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+    assert invite.status_code == 201, invite.text
+
+    manager_token = issue_dev_token(
+        user_id=str(uuid4()),
+        email="hosted-manager@example.com",
+    )
+    manager_headers = {"Authorization": f"Bearer {manager_token}"}
+    accepted = await client.post(
+        "/api/v1/invites/accept-authenticated",
+        json={"token": invite.json()["token"], "full_name": "Hosted Manager"},
+        headers=manager_headers,
+    )
+    assert accepted.status_code == 200, accepted.text
+
+    tenant = await client.get("/api/v1/tenants/current", headers=manager_headers)
+    assert tenant.status_code == 200, tenant.text
+    assert tenant.json()["name"] == "Hosted Team"
 
 
 async def test_manager_cannot_create_invite(client: AsyncClient) -> None:

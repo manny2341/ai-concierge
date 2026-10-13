@@ -2,7 +2,13 @@
 
 import { useActionState } from "react";
 import { acceptInviteAction } from "@/lib/actions";
-import { AuthCard, ErrorBanner, Field, SubmitButton } from "@/components/forms/AuthCard";
+import {
+  AuthCard,
+  ErrorBanner,
+  Field,
+  SubmitButton,
+  SuccessBanner,
+} from "@/components/forms/AuthCard";
 import type { ActionState } from "@/lib/actions";
 
 export function AcceptForm({
@@ -24,6 +30,7 @@ export function AcceptForm({
     >
       <form action={formAction} className="space-y-4">
         <ErrorBanner message={state?.error} />
+        <SuccessBanner message={state?.message} />
         <Field
           label="Your name"
           name="full_name"

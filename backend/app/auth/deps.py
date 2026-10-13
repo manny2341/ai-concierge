@@ -18,7 +18,7 @@ from uuid import UUID
 
 import jwt
 from fastapi import Depends, Header, HTTPException, status
-from sqlalchemy import select, text
+from sqlalchemy import or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.jwt import TokenClaims, verify_token
@@ -40,7 +40,7 @@ class TenantContext:
     user: AuthedUser
 
 
-async def _current_claims(
+async def get_token_claims(
     authorization: str | None = Header(default=None),
 ) -> TokenClaims:
     if not authorization or not authorization.lower().startswith("bearer "):
@@ -61,11 +61,19 @@ async def _current_claims(
 
 
 async def get_current_user(
-    claims: TokenClaims = Depends(_current_claims),
+    claims: TokenClaims = Depends(get_token_claims),
 ) -> AuthedUser:
     """Resolve the JWT subject to a User row."""
+    try:
+        subject_id = UUID(claims.sub)
+    except ValueError:
+        subject_id = None
+
     async with AsyncSessionLocal() as session:
-        stmt = select(User).where(User.email == claims.email)
+        predicates = [User.email == claims.email]
+        if subject_id is not None:
+            predicates.insert(0, User.supabase_user_id == subject_id)
+        stmt = select(User).where(or_(*predicates))
         user = (await session.execute(stmt)).scalar_one_or_none()
     if user is None:
         raise HTTPException(

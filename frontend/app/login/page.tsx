@@ -3,7 +3,12 @@ import { loginAction } from "@/lib/actions";
 import { readSession } from "@/lib/session";
 import { LoginForm } from "./login-form";
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   if (await readSession()) redirect("/dashboard");
-  return <LoginForm action={loginAction} />;
+  const { error } = await searchParams;
+  return <LoginForm action={loginAction} initialError={error} />;
 }

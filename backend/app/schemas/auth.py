@@ -16,6 +16,13 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class BootstrapRequest(BaseModel):
+    """Optional profile data used when linking a hosted-auth identity."""
+
+    full_name: str | None = Field(default=None, max_length=255)
+    workspace_name: str | None = Field(default=None, min_length=2, max_length=255)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

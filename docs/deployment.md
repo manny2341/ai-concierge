@@ -69,6 +69,27 @@ railway up --dockerfile backend/Dockerfile --service backend
 #   celery -A app.worker.celery_app worker --loglevel=info
 ```
 
+### Supabase (hosted authentication)
+
+Create a Supabase project and enable email/password authentication. Configure:
+
+```
+Site URL: https://app.your-domain.com
+Redirect URL: https://app.your-domain.com/auth/confirm
+```
+
+The confirmation route verifies a token hash and then creates the matching
+user/workspace row in Railway Postgres. In the Supabase email template for
+**Confirm signup**, use this confirmation URL so the server can complete that
+flow:
+
+```
+{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email
+```
+
+Save the project URL and publishable key for Vercel. The backend needs only the
+project JWKS URL; never expose the Supabase service-role key to the frontend.
+
 Set the following env vars on both `backend` and `worker` services in Railway:
 
 ```
@@ -137,6 +158,9 @@ vercel env add NEXT_PUBLIC_APP_URL production  # → https://app.your-domain.com
 vercel env add NEXT_PUBLIC_SENTRY_DSN production
 vercel --prod
 ```
+
+`NEXT_PUBLIC_SENTRY_DSN` is reserved for frontend monitoring; the current
+implemented Sentry integration is the Railway backend's `SENTRY_DSN`.
 
 ### Domain + TLS
 

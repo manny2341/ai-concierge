@@ -19,7 +19,7 @@ from typing import Any
 
 import jwt
 from jwt import PyJWKClient
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.config import get_settings
 
@@ -34,6 +34,7 @@ class TokenClaims(BaseModel):
     # Extra claims we attach in dev mode; Supabase claims live in raw JWT metadata.
     role: str | None = None
     tenant_id: str | None = None
+    user_metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 def _is_supabase_mode() -> bool:
@@ -92,4 +93,5 @@ def verify_token(token: str) -> TokenClaims:
         email=payload["email"],
         exp=int(payload["exp"]),
         iat=int(payload["iat"]),
+        user_metadata=dict(payload.get("user_metadata") or {}),
     )

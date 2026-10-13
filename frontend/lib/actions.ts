@@ -12,9 +12,16 @@ import {
   type RoomJson,
 } from "@/lib/api";
 import { clearSession, readSession, writeSession } from "@/lib/session";
+import {
+  acceptSupabaseInvite,
+  bootstrapSupabaseUser,
+} from "@/lib/supabase/bootstrap";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type ActionState = {
   error?: string;
+  message?: string;
   inviteToken?: string;
   chunks?: ChunkJson[];
 } | null;
@@ -26,6 +33,36 @@ export async function signupAction(_: ActionState, form: FormData): Promise<Acti
     full_name: String(form.get("full_name") ?? "").trim() || null,
     workspace_name: String(form.get("workspace_name") ?? "").trim(),
   };
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3001";
+    const { data, error } = await supabase.auth.signUp({
+      email: body.email,
+      password: body.password,
+      options: {
+        data: {
+          full_name: body.full_name,
+          workspace_name: body.workspace_name,
+        },
+        emailRedirectTo: `${appUrl}/auth/confirm`,
+      },
+    });
+    if (error) return { error: error.message };
+    if (!data.session) {
+      return { message: "Check your email to confirm your account, then continue to the dashboard." };
+    }
+    try {
+      await bootstrapSupabaseUser(data.session.access_token, {
+        full_name: body.full_name,
+        workspace_name: body.workspace_name,
+      });
+    } catch (e) {
+      return { error: e instanceof ApiError ? e.message : "workspace setup failed" };
+    }
+    redirect("/dashboard");
+  }
+
   try {
     const res = await apiFetch<AuthedResponse>("/auth/signup", {
       method: "POST",
@@ -43,6 +80,20 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
     email: String(form.get("email") ?? "").trim(),
     password: String(form.get("password") ?? ""),
   };
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.auth.signInWithPassword(body);
+    if (error) return { error: error.message };
+    if (!data.session) return { error: "login did not create a session" };
+    try {
+      await bootstrapSupabaseUser(data.session.access_token);
+    } catch (e) {
+      return { error: e instanceof ApiError ? e.message : "account setup failed" };
+    }
+    redirect("/dashboard");
+  }
+
   try {
     const res = await apiFetch<AuthedResponse>("/auth/login", {
       method: "POST",
@@ -56,7 +107,12 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
 }
 
 export async function logoutAction(): Promise<void> {
-  await clearSession();
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut();
+  } else {
+    await clearSession();
+  }
   redirect("/login");
 }
 
@@ -364,10 +420,43 @@ export async function acceptInviteAction(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
+  const fullName = String(form.get("full_name") ?? "").trim() || null;
+  const password = String(form.get("password") ?? "");
+
+  if (isSupabaseConfigured()) {
+    let invite: InviteJson;
+    try {
+      invite = await apiFetch<InviteJson>(`/invites/lookup/${token}`);
+    } catch (e) {
+      return { error: e instanceof ApiError ? e.message : "invite lookup failed" };
+    }
+
+    const supabase = await createSupabaseServerClient();
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3001";
+    const { data, error } = await supabase.auth.signUp({
+      email: invite.email,
+      password,
+      options: {
+        data: { full_name: fullName, invite_token: token },
+        emailRedirectTo: `${appUrl}/auth/confirm`,
+      },
+    });
+    if (error) return { error: error.message };
+    if (!data.session) {
+      return { message: "Check your email to confirm your account and finish joining the workspace." };
+    }
+    try {
+      await acceptSupabaseInvite(data.session.access_token, token, fullName);
+    } catch (e) {
+      return { error: e instanceof ApiError ? e.message : "accept failed" };
+    }
+    redirect("/dashboard");
+  }
+
   const body = {
     token,
-    password: String(form.get("password") ?? ""),
-    full_name: String(form.get("full_name") ?? "").trim() || null,
+    password,
+    full_name: fullName,
   };
   try {
     const res = await apiFetch<AuthedResponse>("/invites/accept", {

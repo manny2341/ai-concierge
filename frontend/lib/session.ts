@@ -1,7 +1,9 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { type AuthedResponse, type UserJson } from "@/lib/api";
+import { apiFetch, type AuthedResponse, type UserJson } from "@/lib/api";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const COOKIE_NAME = "ai-concierge-session";
 const COOKIE_MAX_AGE = 60 * 60 * 24; // 24h — matches DEV_JWT_TTL_MINUTES default
@@ -13,6 +15,35 @@ type SessionCookie = {
 };
 
 export async function readSession(): Promise<SessionCookie | null> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+    if (userError || !user) return null;
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) return null;
+
+    try {
+      const backendUser = await apiFetch<UserJson>("/auth/me", {
+        token: session.access_token,
+      });
+      return {
+        token: session.access_token,
+        user: backendUser,
+        expires_at: new Date(
+          (session.expires_at ?? Math.floor(Date.now() / 1000) + 3600) * 1000,
+        ).toISOString(),
+      };
+    } catch {
+      return null;
+    }
+  }
+
   const raw = (await cookies()).get(COOKIE_NAME)?.value;
   if (!raw) return null;
   try {

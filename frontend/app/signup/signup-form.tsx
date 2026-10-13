@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { AuthCard, ErrorBanner, Field, SubmitButton } from "@/components/forms/AuthCard";
+import {
+  AuthCard,
+  ErrorBanner,
+  Field,
+  SubmitButton,
+  SuccessBanner,
+} from "@/components/forms/AuthCard";
 import type { ActionState } from "@/lib/actions";
 
 export function SignupForm({
@@ -24,6 +30,7 @@ export function SignupForm({
     >
       <form action={formAction} className="space-y-4">
         <ErrorBanner message={state?.error} />
+        <SuccessBanner message={state?.message} />
         <Field label="Workspace name" name="workspace_name" placeholder="Steady Rooms Ltd" />
         <Field label="Your name" name="full_name" required={false} autoComplete="name" />
         <Field label="Email" name="email" type="email" autoComplete="email" />

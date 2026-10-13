@@ -7,8 +7,10 @@ import type { ActionState } from "@/lib/actions";
 
 export function LoginForm({
   action,
+  initialError,
 }: {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
+  initialError?: string;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(action, null);
 
@@ -23,7 +25,7 @@ export function LoginForm({
       }
     >
       <form action={formAction} className="space-y-4">
-        <ErrorBanner message={state?.error} />
+        <ErrorBanner message={state?.error ?? initialError} />
         <Field label="Email" name="email" type="email" autoComplete="email" />
         <Field label="Password" name="password" type="password" autoComplete="current-password" />
         <SubmitButton pending={pending}>Log in</SubmitButton>
