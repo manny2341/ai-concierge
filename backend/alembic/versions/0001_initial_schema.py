@@ -7,7 +7,10 @@ Create Date: 2026-07-16
 Design source: docs/database-design.md
 """
 
+import os
 from collections.abc import Sequence
+
+import sqlalchemy as sa
 
 from alembic import op
 
@@ -47,11 +50,24 @@ def upgrade() -> None:
     # superuser, so RLS + FORCE ROW LEVEL SECURITY policies actually take effect.
     # `concierge` (POSTGRES_USER) remains the superuser used for migrations,
     # CREATE EXTENSION, and CREATE DATABASE operations.
+    # Local development keeps the documented password, but a fresh hosted
+    # database must receive DATABASE_APP_PASSWORD. Passing it through a
+    # transaction-local PostgreSQL setting lets format(%L) quote it safely;
+    # interpolating a secret into this migration would break on quotes and
+    # create a SQL-injection footgun.
+    app_password = os.environ.get("DATABASE_APP_PASSWORD", "concierge_dev")
+    op.get_bind().execute(
+        sa.text("SELECT set_config('app.concierge_app_password', :password, true)"),
+        {"password": app_password},
+    )
     op.execute("""
         DO $$
         BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'concierge_app') THEN
-                CREATE ROLE concierge_app LOGIN PASSWORD 'concierge_dev';
+                EXECUTE format(
+                    'CREATE ROLE concierge_app LOGIN PASSWORD %L',
+                    current_setting('app.concierge_app_password')
+                );
             END IF;
         END $$;
     """)
