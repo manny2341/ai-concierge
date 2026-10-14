@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 async function fetchBackendHealth(): Promise<{ status: string } | null> {
@@ -11,133 +12,364 @@ async function fetchBackendHealth(): Promise<{ status: string } | null> {
   }
 }
 
+const journey = [
+  {
+    step: "01",
+    title: "Understand",
+    body: "Answers grounded in your live room data, property details, and uploaded policies.",
+  },
+  {
+    step: "02",
+    title: "Match",
+    body: "Turns a natural conversation into practical preferences and suitable room suggestions.",
+  },
+  {
+    step: "03",
+    title: "Convert",
+    body: "Captures the enquiry, offers the next step, and helps move the guest towards a viewing.",
+  },
+];
+
+const plans = [
+  {
+    name: "Starter",
+    price: "£79",
+    description: "For a focused property team launching its first AI concierge.",
+    features: ["1 property", "Up to 250 rooms", "2 team members", "2,000 AI chats / month"],
+  },
+  {
+    name: "Growth",
+    price: "£199",
+    description: "For operators ready to extend the same guest experience across a portfolio.",
+    features: [
+      "Up to 5 properties",
+      "Unlimited rooms",
+      "10 team members",
+      "10,000 AI chats / month",
+    ],
+    featured: true,
+  },
+];
+
 export default async function HomePage() {
   const health = await fetchBackendHealth();
+  const isHealthy = health?.status === "ok";
 
   return (
-    <main className="min-h-screen">
-      <section className="container flex flex-col items-start gap-6 py-24 md:py-32">
-        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3 py-1 text-xs text-secondary-foreground">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              health?.status === "ok" ? "bg-green-500" : "bg-red-500"
-            }`}
-          />
-          Backend {health?.status ?? "unreachable"}
+    <main className="overflow-hidden bg-[#e9e1cf] text-[#11110f]">
+      <div className="stone-surface min-h-screen px-3 py-3 sm:px-5 sm:py-5">
+        <div className="mx-auto max-w-[1500px] border border-black/15 bg-[#f3eedf]">
+          <header className="grid grid-cols-2 items-start gap-6 border-b border-black/15 px-5 py-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:px-10">
+            <Link href="/" className="font-serif text-xl tracking-[-0.02em] sm:text-2xl">
+              AI Concierge
+            </Link>
+            <nav className="hidden items-center gap-8 text-xs uppercase tracking-[0.14em] lg:flex">
+              <a href="#experience" className="transition-opacity hover:opacity-50">
+                Experience
+              </a>
+              <a href="#how-it-works" className="transition-opacity hover:opacity-50">
+                How it works
+              </a>
+              <a href="#pricing" className="transition-opacity hover:opacity-50">
+                Pricing
+              </a>
+            </nav>
+            <div className="flex items-center justify-end gap-3">
+              <Link
+                href="/login"
+                className="hidden px-2 py-3 text-xs uppercase tracking-[0.14em] transition-opacity hover:opacity-50 sm:inline-flex"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="inline-flex min-h-11 items-center bg-black px-4 text-xs uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#3f4934]"
+              >
+                Start free
+              </Link>
+            </div>
+          </header>
+
+          <section className="grid min-h-[720px] lg:grid-cols-[0.88fr_1.12fr]">
+            <div className="flex flex-col justify-between border-b border-black/15 p-5 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
+              <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.18em]">
+                <span
+                  className={`h-2 w-2 rounded-full ${isHealthy ? "bg-[#69795b]" : "bg-black/30"}`}
+                />
+                <span>{isHealthy ? "Platform online" : "AI property concierge"}</span>
+              </div>
+
+              <div className="py-16 lg:py-24">
+                <p className="mb-7 text-xs uppercase tracking-[0.2em] text-black/55">
+                  [ AI property assistant ]
+                </p>
+                <h1 className="max-w-[760px] text-[clamp(3.5rem,7.3vw,8rem)] font-medium leading-[0.86] tracking-[-0.065em]">
+                  Every enquiry, answered beautifully.
+                </h1>
+                <p className="mt-9 max-w-xl text-base leading-7 text-black/65 sm:text-lg">
+                  A calm, capable concierge that knows your rooms, understands each guest, and keeps
+                  every conversation moving towards a booking.
+                </p>
+                <div className="mt-9 flex flex-wrap gap-3">
+                  <Link
+                    href="/signup"
+                    className="inline-flex min-h-12 items-center bg-black px-6 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#3f4934]"
+                  >
+                    Start free trial
+                  </Link>
+                  <Link
+                    href="/c/demo"
+                    className="inline-flex min-h-12 items-center border border-black/35 px-6 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-black hover:text-white"
+                  >
+                    Try the concierge
+                  </Link>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 border-t border-black/15 pt-5 text-[10px] uppercase leading-4 tracking-[0.12em] text-black/55">
+                <span>24/7 guest replies</span>
+                <span>Room-aware matching</span>
+                <span>Viewing handoff</span>
+              </div>
+            </div>
+
+            <div className="relative min-h-[620px] overflow-hidden lg:min-h-full">
+              <Image
+                src="/concierge-lounge.webp"
+                alt="A warm contemporary property lounge"
+                fill
+                priority
+                sizes="(min-width: 1024px) 56vw, 100vw"
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-white/5" />
+
+              <div className="absolute right-4 top-4 border border-white/40 bg-[#f3eedf]/90 px-3 py-2 text-[10px] uppercase tracking-[0.16em] backdrop-blur sm:right-6 sm:top-6">
+                Built for property teams
+              </div>
+
+              <div className="absolute bottom-4 left-4 right-4 max-w-md border border-black/15 bg-[#f7f3e8]/95 p-4 shadow-2xl backdrop-blur sm:bottom-8 sm:left-8 sm:right-auto sm:p-5">
+                <div className="flex items-center justify-between border-b border-black/10 pb-3 text-[10px] uppercase tracking-[0.16em] text-black/50">
+                  <span>Live concierge</span>
+                  <span>Now</span>
+                </div>
+                <div className="mt-4 space-y-3 text-sm leading-5">
+                  <div className="ml-10 bg-black px-4 py-3 text-white">
+                    I need a quiet studio near the library. Is anything available?
+                  </div>
+                  <div className="mr-7 border border-black/15 bg-white/80 px-4 py-3">
+                    Yes — I found two studios that fit. Would you like the brighter room or the one
+                    with more storage?
+                  </div>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-black/10 pt-3 text-[10px] uppercase tracking-[0.15em]">
+                  <span className="text-black/45">Grounded in your property data</span>
+                  <span aria-hidden>↗</span>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
+      </div>
 
-        <h1 className="text-4xl font-bold tracking-tight md:text-6xl">
-          AI Concierge for property businesses.
-        </h1>
-
-        <p className="max-w-2xl text-lg text-muted-foreground">
-          Turn every enquiry into a booking. An AI assistant that understands your rooms, matches
-          guests to the right one, answers policy questions, and schedules viewings — 24/7.
-        </p>
-
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link
-            href="/signup"
-            className="inline-flex h-10 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            Start free trial
-          </Link>
-          <Link
-            href="/c/demo"
-            className="inline-flex h-10 items-center rounded-md border border-border px-5 text-sm font-medium hover:bg-secondary"
-          >
-            Try the demo chat
-          </Link>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 pt-6 text-xs text-muted-foreground">
-          <Link href="/login" className="underline hover:text-foreground">
-            Already have an account? Log in
-          </Link>
-          <span aria-hidden>·</span>
-          <span>MVP v0.1 · all 10 phases complete</span>
-        </div>
-
-        <div className="mt-12 grid w-full max-w-4xl gap-3 md:grid-cols-3">
-          <Card
-            title="For guests"
-            body="Chat instead of filling forms. Get matched to rooms that actually fit — quiet floor, gym, budget, all of it."
-          />
-          <Card
-            title="For property owners"
-            body="Every enquiry captured, every preference logged, every viewing scheduled. See conversion in real time."
-          />
-          <Card
-            title="For pilots"
-            body="Sign up in 30 seconds. Add a property, upload house rules, share your chat URL with prospects."
-          />
-        </div>
-
-        <div className="mt-16 w-full max-w-4xl">
-          <div className="mb-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Pricing</p>
-            <h2 className="mt-2 text-3xl font-bold">Simple monthly plans</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Start with a free trial, then choose the capacity that fits your portfolio.
-            </p>
+      <section id="experience" className="border-y border-black/15 bg-[#151512] text-[#f3eedf]">
+        <div className="mx-auto grid max-w-[1500px] lg:grid-cols-[0.7fr_1.3fr]">
+          <div className="flex min-h-[430px] flex-col justify-between border-b border-white/15 p-6 sm:p-10 lg:border-b-0 lg:border-r">
+            <p className="text-xs uppercase tracking-[0.2em] text-white/50">[ The experience ]</p>
+            <div>
+              <p className="font-serif text-3xl leading-tight sm:text-5xl">
+                Hospitality at the speed of a message.
+              </p>
+              <p className="mt-6 max-w-md text-sm leading-6 text-white/55">
+                Guests ask naturally. Your concierge responds with the specificity of someone who
+                knows the building, the inventory, and what should happen next.
+              </p>
+            </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <PricingCard
-              name="Starter"
-              price="£79"
-              description="1 property · 250 rooms · 2 team members · 2,000 AI chats"
-            />
-            <PricingCard
-              name="Growth"
-              price="£199"
-              description="5 properties · unlimited rooms · 10 team members · 10,000 AI chats"
-              featured
-            />
+
+          <div className="grid sm:grid-cols-3">
+            {journey.map((item) => (
+              <article
+                key={item.step}
+                className="group flex min-h-[360px] flex-col justify-between border-b border-white/15 p-6 last:border-b-0 sm:border-b-0 sm:border-r sm:p-8 sm:last:border-r-0"
+              >
+                <span className="text-xs tracking-[0.18em] text-white/40">[{item.step}]</span>
+                <div>
+                  <div className="mb-7 h-px w-10 bg-white/40 transition-all duration-300 group-hover:w-20" />
+                  <h2 className="text-2xl font-medium tracking-[-0.03em]">{item.title}</h2>
+                  <p className="mt-4 text-sm leading-6 text-white/55">{item.body}</p>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>
+
+      <section id="how-it-works" className="stone-surface px-3 py-16 sm:px-5 sm:py-24">
+        <div className="mx-auto max-w-[1500px]">
+          <div className="mb-10 grid items-end gap-6 sm:grid-cols-2">
+            <div>
+              <p className="text-xs uppercase tracking-[0.2em] text-black/50">[ Operator view ]</p>
+              <h2 className="mt-5 max-w-2xl text-4xl font-medium leading-none tracking-[-0.045em] sm:text-6xl">
+                One clear place to turn interest into action.
+              </h2>
+            </div>
+            <p className="max-w-lg text-sm leading-6 text-black/60 sm:justify-self-end">
+              Add property details, rooms, facilities, and policy documents. AI Concierge uses that
+              source material to answer accurately while your team follows the conversations that
+              matter.
+            </p>
+          </div>
+
+          <div className="grid border border-black/15 bg-[#f3eedf] lg:grid-cols-[1.35fr_0.65fr]">
+            <div className="relative min-h-[560px] overflow-hidden border-b border-black/15 lg:border-b-0 lg:border-r">
+              <Image
+                src="/concierge-lounge.webp"
+                alt="Refined property reception interior"
+                fill
+                sizes="(min-width: 1024px) 68vw, 100vw"
+                className="object-cover object-[68%_center]"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-6 pt-28 text-white sm:p-9 sm:pt-36">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-white/60">
+                  [ Property knowledge ]
+                </p>
+                <p className="mt-3 max-w-lg text-2xl leading-tight tracking-[-0.02em] sm:text-3xl">
+                  The detail of your best team member, available for every enquiry.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between p-6 sm:p-9">
+              <div>
+                <div className="flex items-center justify-between border-b border-black/15 pb-4 text-[10px] uppercase tracking-[0.16em]">
+                  <span>Conversation 0842</span>
+                  <span className="text-[#5d704d]">Qualified</span>
+                </div>
+                <div className="space-y-7 py-8">
+                  <Detail label="Guest needs" value="Quiet studio · September · £1,100 pcm" />
+                  <Detail label="Best match" value="Studio 4.12 · South House" />
+                  <Detail label="Questions answered" value="Pets · deposit · walk to campus" />
+                  <Detail label="Next step" value="Viewing requested · Thursday 15:30" />
+                </div>
+              </div>
+              <div className="border-t border-black/15 pt-6">
+                <p className="text-sm leading-6 text-black/60">
+                  Your team sees the guest context, recommendation, and outcome without reading a
+                  long thread from scratch.
+                </p>
+                <Link
+                  href="/signup"
+                  className="mt-6 inline-flex min-h-11 items-center border border-black px-5 text-xs uppercase tracking-[0.14em] transition-colors hover:bg-black hover:text-white"
+                >
+                  Build your workspace
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="pricing"
+        className="border-t border-black/15 bg-[#f3eedf] px-5 py-16 sm:px-8 sm:py-24"
+      >
+        <div className="mx-auto max-w-[1500px]">
+          <div className="grid gap-8 border-b border-black/15 pb-10 sm:grid-cols-2 sm:items-end">
+            <div>
+              <p className="text-xs uppercase tracking-[0.2em] text-black/50">[ Monthly plans ]</p>
+              <h2 className="mt-5 text-5xl font-medium leading-none tracking-[-0.05em] sm:text-7xl">
+                Start small.
+                <br />
+                Stay personal.
+              </h2>
+            </div>
+            <p className="max-w-md text-sm leading-6 text-black/60 sm:justify-self-end">
+              Begin with a free trial. Upgrade when the concierge is ready to serve your live
+              portfolio. Plans are billed monthly and managed securely through Stripe.
+            </p>
+          </div>
+
+          <div className="grid lg:grid-cols-2">
+            {plans.map((plan) => (
+              <article
+                key={plan.name}
+                className={`relative flex min-h-[500px] flex-col justify-between border-b border-black/15 p-6 sm:p-10 lg:border-b-0 lg:border-r lg:last:border-r-0 ${
+                  plan.featured ? "bg-[#ded4b9]" : "bg-[#f3eedf]"
+                }`}
+              >
+                {plan.featured ? (
+                  <span className="absolute right-6 top-6 bg-black px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white sm:right-10 sm:top-10">
+                    Portfolio plan
+                  </span>
+                ) : null}
+                <div>
+                  <p className="font-serif text-3xl">{plan.name}</p>
+                  <div className="mt-8 flex items-end gap-2">
+                    <span className="text-7xl font-medium tracking-[-0.07em] sm:text-8xl">
+                      {plan.price}
+                    </span>
+                    <span className="pb-3 text-xs uppercase tracking-[0.15em] text-black/50">
+                      / month
+                    </span>
+                  </div>
+                  <p className="mt-7 max-w-md text-sm leading-6 text-black/60">
+                    {plan.description}
+                  </p>
+                </div>
+                <div>
+                  <ul className="grid gap-3 border-t border-black/15 py-7 text-xs uppercase tracking-[0.11em] sm:grid-cols-2">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-2">
+                        <span aria-hidden>↗</span>
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/signup"
+                    className="inline-flex min-h-12 w-full items-center justify-between bg-black px-5 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#3f4934]"
+                  >
+                    Start free trial
+                    <span aria-hidden>↗</span>
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <footer className="bg-black px-5 py-8 text-[#f3eedf] sm:px-8">
+        <div className="mx-auto grid max-w-[1500px] gap-12 sm:grid-cols-2 sm:items-end">
+          <div>
+            <p className="font-serif text-4xl">AI Concierge</p>
+            <p className="mt-3 max-w-sm text-sm leading-6 text-white/50">
+              A more thoughtful first response for every property enquiry.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-x-7 gap-y-3 text-[10px] uppercase tracking-[0.16em] sm:justify-end">
+            <Link href="/c/demo" className="hover:text-white/50">
+              Demo
+            </Link>
+            <Link href="/login" className="hover:text-white/50">
+              Log in
+            </Link>
+            <Link href="/signup" className="hover:text-white/50">
+              Start free
+            </Link>
+          </div>
+        </div>
+      </footer>
     </main>
   );
 }
 
-function PricingCard({
-  name,
-  price,
-  description,
-  featured = false,
-}: {
-  name: string;
-  price: string;
-  description: string;
-  featured?: boolean;
-}) {
+function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <div
-      className={`rounded-xl border bg-background p-6 ${
-        featured ? "border-primary ring-1 ring-primary" : "border-border"
-      }`}
-    >
-      <div className="text-lg font-semibold">{name}</div>
-      <div className="mt-3">
-        <span className="text-3xl font-bold">{price}</span>
-        <span className="text-sm text-muted-foreground"> / month</span>
-      </div>
-      <p className="mt-3 text-sm text-muted-foreground">{description}</p>
-      <Link
-        href="/signup"
-        className="mt-5 inline-flex h-10 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90"
-      >
-        Start free trial
-      </Link>
-    </div>
-  );
-}
-
-function Card({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-background/60 p-4">
-      <div className="mb-1 text-sm font-semibold">{title}</div>
-      <p className="text-sm text-muted-foreground">{body}</p>
+    <div className="grid gap-2 border-b border-black/10 pb-5">
+      <span className="text-[10px] uppercase tracking-[0.16em] text-black/45">{label}</span>
+      <span className="text-sm leading-5">{value}</span>
     </div>
   );
 }

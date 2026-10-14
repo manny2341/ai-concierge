@@ -4,20 +4,20 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --background: 46 43% 91%;
+    --foreground: 60 6% 7%;
+    --primary: 60 6% 7%;
+    --primary-foreground: 46 43% 94%;
+    --secondary: 42 35% 80%;
+    --secondary-foreground: 60 6% 7%;
+    --muted: 42 35% 84%;
+    --muted-foreground: 39 10% 40%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83% 53.3%;
-    --radius: 0.5rem;
+    --border: 39 17% 68%;
+    --input: 39 17% 68%;
+    --ring: 60 6% 7%;
+    --radius: 0.25rem;
   }
 
   .dark {
@@ -43,5 +43,16 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+}
+
+@layer utilities {
+  .stone-surface {
+    background-color: #d8d0bf;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgb(255 255 255 / 30%), transparent 25%),
+      radial-gradient(circle at 82% 68%, rgb(118 101 72 / 12%), transparent 30%),
+      linear-gradient(118deg, rgb(255 255 255 / 15%), transparent 42%);
   }
 }
