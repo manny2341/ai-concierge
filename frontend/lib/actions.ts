@@ -233,6 +233,34 @@ export async function updatePropertyAction(
   return { message: "Property details saved." };
 }
 
+export async function uploadPropertyImageAction(
+  propertyId: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const session = await readSession();
+  if (!session) return { error: "not authenticated" };
+
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "no file selected" };
+
+  const outbound = new FormData();
+  outbound.append("file", file);
+  const backend = process.env.BACKEND_URL ?? "http://localhost:8080";
+  const res = await fetch(`${backend}/api/v1/properties/${propertyId}/hero-image`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session.token}` },
+    body: outbound,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    return { error: (body?.detail as string) ?? `upload failed (${res.status})` };
+  }
+  revalidatePath(`/dashboard/properties/${propertyId}`);
+  revalidatePath(`/dashboard/properties/${propertyId}/settings`);
+  return { message: "Property photo uploaded. Guests will see it as property context." };
+}
+
 export async function deletePropertyAction(propertyId: string): Promise<void> {
   const session = await readSession();
   if (!session) return;

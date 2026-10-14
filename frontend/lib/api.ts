@@ -181,6 +181,7 @@ export type PublicRoomJson = {
   property_city: string | null;
   property_postcode: string | null;
   property_description: string | null;
+  property_hero_image_url: string | null;
   name: string;
   room_type: string;
   price_amount: string;

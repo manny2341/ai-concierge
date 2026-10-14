@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,7 +13,7 @@ from app.auth.deps import TenantContext, get_db_tenant_scoped, require_role, req
 from app.db.models import Property, Room
 from app.schemas.property import PropertyCreate, PropertyRead, PropertyUpdate
 from app.services.audit import write_audit
-from app.services.storage import get_storage
+from app.services.storage import ALLOWED_MIME, MAX_BYTES, StorageError, get_storage
 
 router = APIRouter(prefix="/properties", tags=["properties"])
 
@@ -123,6 +123,74 @@ async def get_property(
         )
     ).scalar_one()
     return _to_read(prop, int(rc or 0))
+
+
+@router.post(
+    "/{property_id}/hero-image",
+    response_model=PropertyRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_property_hero_image(
+    property_id: UUID,
+    file: UploadFile = File(...),
+    ctx: TenantContext = Depends(require_role(*WRITE_ROLES)),
+    db: AsyncSession = Depends(get_db_tenant_scoped),
+) -> PropertyRead:
+    """Upload the real property photo guests see alongside room-specific images."""
+    if not file.content_type or file.content_type not in ALLOWED_MIME:
+        raise HTTPException(status_code=415, detail=f"unsupported media type: {file.content_type}")
+
+    content = await file.read()
+    if len(content) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="file exceeds 8 MB")
+
+    prop = (
+        await db.execute(
+            select(Property).where(Property.id == property_id, Property.deleted_at.is_(None))
+        )
+    ).scalar_one_or_none()
+    if prop is None:
+        raise HTTPException(status_code=404, detail="property not found")
+
+    storage = get_storage()
+    try:
+        stored_url = await storage.save_image(
+            tenant_id=ctx.tenant_id,
+            room_id=prop.id,
+            filename=file.filename or "property-image",
+            content=content,
+            content_type=file.content_type,
+        )
+    except StorageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    previous_url = prop.hero_image_url
+    prop.hero_image_url = stored_url
+    await db.flush()
+    room_count = (
+        await db.execute(
+            select(func.count(Room.id)).where(
+                Room.property_id == property_id,
+                Room.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+    await write_audit(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        action="property.hero_image.upload",
+        entity_type="property",
+        entity_id=prop.id,
+        diff={
+            "previous_url": previous_url,
+            "added_url": stored_url,
+            "filename": file.filename,
+            "bytes": len(content),
+        },
+    )
+    await db.commit()
+    return _to_read(prop, int(room_count or 0))
 
 
 @router.patch("/{property_id}", response_model=PropertyRead)

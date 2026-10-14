@@ -157,6 +157,7 @@ async def test_public_room_catalog_is_available_and_tenant_scoped(client: AsyncC
                 "city": "Leeds",
                 "postcode": "LS1 1AA",
                 "description": "A central student residence.",
+                "hero_image_url": "https://images.example.com/catalog-house.jpg",
             },
             headers=_hdr(token),
         )
@@ -216,6 +217,9 @@ async def test_public_room_catalog_is_available_and_tenant_scoped(client: AsyncC
     assert [room["id"] for room in body["rooms"]] == [available["id"]]
     assert body["rooms"][0]["property_name"] == "Catalog House"
     assert body["rooms"][0]["property_city"] == "Leeds"
+    assert body["rooms"][0]["property_hero_image_url"] == (
+        "https://images.example.com/catalog-house.jpg"
+    )
     assert body["rooms"][0]["facility_labels"] == ["Wi-Fi"]
     assert "tenant_id" not in body["rooms"][0]
 

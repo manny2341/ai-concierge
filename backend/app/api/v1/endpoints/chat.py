@@ -93,6 +93,9 @@ async def get_public_room_catalog(tenant_slug: str) -> PublicRoomCatalogRead:
             property_city=property_.city,
             property_postcode=property_.postcode,
             property_description=property_.description,
+            property_hero_image_url=(
+                storage.read_url(property_.hero_image_url) if property_.hero_image_url else None
+            ),
             name=room.name,
             room_type=room.room_type,
             price_amount=room.price_amount,

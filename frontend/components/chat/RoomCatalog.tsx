@@ -46,13 +46,31 @@ export function RoomCatalog({ slug, rooms }: { slug: string; rooms: PublicRoomJs
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visibleRooms.map((room) => {
             const symbol = CURRENCY_SYMBOL[room.price_currency] ?? `${room.price_currency} `;
+            const cardImage = room.images[0] ?? room.property_hero_image_url;
+            const usesPropertyImage =
+              room.images.length === 0 && Boolean(room.property_hero_image_url);
             return (
               <Link
                 key={room.id}
                 href={`/c/${slug}/rooms/${room.id}`}
                 className="group overflow-hidden rounded-2xl border border-black/10 bg-[#f8f5ed] transition-transform hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
               >
-                <RoomVisual image={room.images[0]} name={room.name} roomType={room.room_type} />
+                <div className="relative">
+                  <RoomVisual
+                    image={cardImage}
+                    name={usesPropertyImage ? `${room.property_name} property overview` : room.name}
+                    roomType={room.room_type}
+                  />
+                  {usesPropertyImage ? (
+                    <span className="absolute left-3 top-3 rounded-full bg-black/75 px-2.5 py-1 text-[9px] uppercase tracking-[0.14em] text-white">
+                      Property overview
+                    </span>
+                  ) : room.images.length > 0 ? (
+                    <span className="absolute left-3 top-3 rounded-full bg-black/75 px-2.5 py-1 text-[9px] uppercase tracking-[0.14em] text-white">
+                      Exact room photo
+                    </span>
+                  ) : null}
+                </div>
                 <div className="p-5">
                   <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                     {room.property_name}

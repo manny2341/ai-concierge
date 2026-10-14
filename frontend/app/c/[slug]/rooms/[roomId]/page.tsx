@@ -41,7 +41,13 @@ export default async function PublicRoomDetailPage({
 
         <div className="overflow-hidden rounded-3xl border border-black/10 bg-[#f8f5ed]">
           <div className="grid lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.75fr)]">
-            <RoomGallery images={room.images} name={room.name} roomType={room.room_type} />
+            <RoomGallery
+              roomImages={room.images}
+              propertyImage={room.property_hero_image_url}
+              propertyName={room.property_name}
+              name={room.name}
+              roomType={room.room_type}
+            />
 
             <section className="flex flex-col p-6 sm:p-8 lg:p-10">
               <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
@@ -80,6 +86,8 @@ export default async function PublicRoomDetailPage({
                     `A ${room.room_type.replaceAll("_", " ")} at ${room.property_name}. Ask the concierge for any detail you need.`}
                 </p>
               </div>
+
+              <RoomMood roomType={room.room_type} facilities={room.facility_labels} />
 
               {room.facility_labels.length > 0 ? (
                 <div className="mb-8">
@@ -130,6 +138,36 @@ function RoomFact({ label, value }: { label: string; value: string }) {
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-1 font-medium">{value}</dd>
     </div>
+  );
+}
+
+function RoomMood({ roomType, facilities }: { roomType: string; facilities: string[] }) {
+  const searchable = `${roomType} ${facilities.join(" ")}`.toLowerCase();
+  const moods = [
+    searchable.includes("quiet") || searchable.includes("silent") ? "Calm & focused" : null,
+    searchable.includes("private") || searchable.includes("studio") ? "Private living" : null,
+    searchable.includes("shared") || searchable.includes("communal") ? "Social spaces" : null,
+    searchable.includes("balcony") ? "Fresh-air connection" : null,
+    searchable.includes("step-free") || searchable.includes("accessible") ? "Easy access" : null,
+  ].filter((mood): mood is string => mood !== null);
+
+  if (moods.length === 0) return null;
+  return (
+    <section className="mb-8 rounded-2xl border border-black/10 bg-[#eee8d9] p-4">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-black/45">
+        Room atmosphere
+      </p>
+      <p className="mt-2 text-sm leading-6 text-black/65">
+        A quick feel for the space, based on the room type and listed facilities.
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-2" aria-label="Room atmosphere">
+        {moods.slice(0, 3).map((mood) => (
+          <li key={mood} className="rounded-full bg-white/75 px-3 py-1.5 text-xs font-medium">
+            {mood}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

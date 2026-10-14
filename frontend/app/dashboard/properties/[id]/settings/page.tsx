@@ -4,6 +4,7 @@ import { updatePropertyAction } from "@/lib/actions";
 import { apiFetch, type DocumentJson, type PropertyJson, type RoomJson } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { PropertyForm } from "../../new/property-form";
+import { PropertyImageUpload } from "./property-image-upload";
 
 export default async function PropertySettingsPage({
   params,
@@ -43,8 +44,29 @@ export default async function PropertySettingsPage({
         counts={{ rooms: rooms.length, documents: documents.length }}
       />
 
-      <div className="max-w-2xl">
+      <div className="max-w-2xl space-y-6">
         <PropertyForm action={action} initial={property} submitLabel="Save changes" />
+
+        <section className="rounded-lg border border-border bg-background p-6">
+          <h2 className="font-semibold">Guest-facing property image</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            This provides visual context in the guest room gallery. Exact room photos are uploaded
+            from each room page.
+          </p>
+          {property.hero_image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={property.hero_image_url}
+              alt={`${property.name} property overview`}
+              className="my-4 aspect-[16/9] w-full rounded-lg border border-border object-cover"
+            />
+          ) : (
+            <div className="my-4 flex aspect-[16/9] items-center justify-center rounded-lg border border-dashed border-border bg-secondary/20 text-sm text-muted-foreground">
+              No property photo uploaded yet
+            </div>
+          )}
+          <PropertyImageUpload propertyId={property.id} />
+        </section>
       </div>
     </div>
   );

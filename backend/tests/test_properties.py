@@ -142,6 +142,14 @@ async def test_image_upload(client: AsyncClient) -> None:
     assert len(r.json()["images"]) == 1
     assert r.json()["images"][0].endswith(".png")
 
+    property_image = await client.post(
+        f"/api/v1/properties/{prop['id']}/hero-image",
+        files=files,
+        headers=_h(token),
+    )
+    assert property_image.status_code == 201, property_image.text
+    assert property_image.json()["hero_image_url"].endswith(".png")
+
 
 async def test_write_rbac_blocks_viewer(client: AsyncClient) -> None:
     """A user with `viewer` role can list but cannot create."""

@@ -12,6 +12,7 @@ class PublicRoomRead(BaseModel):
     property_city: str | None
     property_postcode: str | None
     property_description: str | None
+    property_hero_image_url: str | None
     name: str
     room_type: str
     price_amount: Decimal
