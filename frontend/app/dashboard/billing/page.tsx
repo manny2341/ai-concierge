@@ -23,6 +23,18 @@ const PLANS = [
       "10,000 AI chats / month",
     ],
   },
+  {
+    id: "enterprise" as const,
+    name: "Enterprise",
+    price: "£500",
+    description: "For larger portfolios that need more capacity and hands-on support.",
+    features: [
+      "Up to 20 properties",
+      "Unlimited rooms",
+      "25 team members",
+      "30,000 AI chats / month",
+    ],
+  },
 ];
 
 export default async function BillingPage({
@@ -88,7 +100,7 @@ export default async function BillingPage({
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-3">
         {PLANS.map((plan) => {
           const selected = billing.plan === plan.id;
           const checkout = startCheckoutAction.bind(null, plan.id);

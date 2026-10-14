@@ -36,7 +36,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"                    
 | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Falls back to local disk, which Railway wipes on every redeploy. **Every uploaded image and document is lost.** All four are needed. Keep the bucket private; reads are signed. |
 | `RESEND_API_KEY` | Emails are logged, not sent. Viewing confirmations never reach anyone. |
 | `SENTRY_DSN` | No error reporting. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_STARTER_PRICE_ID`, `STRIPE_GROWTH_PRICE_ID` | The billing page remains visible but checkout is disabled. All four are required to accept subscriptions safely. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_STARTER_PRICE_ID`, `STRIPE_GROWTH_PRICE_ID`, `STRIPE_ENTERPRISE_PRICE_ID` | The billing page remains visible but checkout is disabled. All five are required to accept subscriptions safely. |
 
 ## Spend controls
 

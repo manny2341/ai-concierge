@@ -23,6 +23,7 @@ def billing_configured() -> bool:
         and settings.stripe_webhook_secret
         and settings.stripe_starter_price_id
         and settings.stripe_growth_price_id
+        and settings.stripe_enterprise_price_id
     )
 
 
@@ -31,6 +32,7 @@ def price_id_for_plan(plan: str) -> str:
     value = {
         "starter": settings.stripe_starter_price_id,
         "growth": settings.stripe_growth_price_id,
+        "enterprise": settings.stripe_enterprise_price_id,
     }.get(plan, "")
     if not settings.stripe_secret_key or not value:
         raise BillingConfigurationError(f"Stripe is not configured for the {plan} plan")
@@ -43,6 +45,8 @@ def plan_for_price_id(price_id: str | None) -> str | None:
         return "starter"
     if price_id and price_id == settings.stripe_growth_price_id:
         return "growth"
+    if price_id and price_id == settings.stripe_enterprise_price_id:
+        return "enterprise"
     return None
 
 

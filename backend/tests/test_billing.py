@@ -1,4 +1,8 @@
+from types import SimpleNamespace
+
 from httpx import AsyncClient
+
+from app.services import billing
 
 
 async def _signup(client: AsyncClient) -> str:
@@ -45,3 +49,18 @@ async def test_checkout_fails_closed_without_stripe_credentials(client: AsyncCli
 async def test_webhook_requires_signature(client: AsyncClient) -> None:
     response = await client.post("/api/v1/billing/webhooks/stripe", content=b"{}")
     assert response.status_code == 400
+
+
+def test_enterprise_plan_maps_to_its_stripe_price(monkeypatch) -> None:
+    settings = SimpleNamespace(
+        stripe_secret_key="sk_test_example",
+        stripe_webhook_secret="whsec_example",
+        stripe_starter_price_id="price_starter",
+        stripe_growth_price_id="price_growth",
+        stripe_enterprise_price_id="price_enterprise",
+    )
+    monkeypatch.setattr(billing, "get_settings", lambda: settings)
+
+    assert billing.billing_configured() is True
+    assert billing.price_id_for_plan("enterprise") == "price_enterprise"
+    assert billing.plan_for_price_id("price_enterprise") == "enterprise"

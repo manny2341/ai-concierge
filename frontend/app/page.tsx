@@ -49,6 +49,17 @@ const plans = [
     ],
     featured: true,
   },
+  {
+    name: "Enterprise",
+    price: "£500",
+    description: "For larger portfolios that need more capacity and hands-on support.",
+    features: [
+      "Up to 20 properties",
+      "Unlimited rooms",
+      "25 team members",
+      "30,000 AI chats / month",
+    ],
+  },
 ];
 
 export default async function HomePage() {
@@ -290,7 +301,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-2">
+          <div className="grid lg:grid-cols-3">
             {plans.map((plan) => (
               <article
                 key={plan.name}

@@ -97,6 +97,7 @@ class Settings(BaseSettings):
     stripe_webhook_secret: str = ""
     stripe_starter_price_id: str = ""
     stripe_growth_price_id: str = ""
+    stripe_enterprise_price_id: str = ""
     frontend_url: str = "http://localhost:3000"
 
     sentry_dsn: str = ""

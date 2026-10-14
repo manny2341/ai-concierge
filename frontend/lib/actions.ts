@@ -118,7 +118,9 @@ export async function logoutAction(): Promise<void> {
 
 /* ─── Billing ───────────────────────────────────────────────────────────── */
 
-export async function startCheckoutAction(plan: "starter" | "growth"): Promise<void> {
+export async function startCheckoutAction(
+  plan: "starter" | "growth" | "enterprise",
+): Promise<void> {
   const session = await readSession();
   if (!session) redirect("/login");
 

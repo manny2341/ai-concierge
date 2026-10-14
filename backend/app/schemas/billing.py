@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 
 class CheckoutRequest(BaseModel):
-    plan: Literal["starter", "growth"]
+    plan: Literal["starter", "growth", "enterprise"]
 
 
 class BillingUrl(BaseModel):
