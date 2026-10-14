@@ -61,8 +61,20 @@ export type TenantJson = {
   slug: string;
   name: string;
   plan: string;
+  subscription_status: string;
+  subscription_current_period_end: string | null;
   created_at: string;
 };
+
+export type BillingStatusJson = {
+  configured: boolean;
+  plan: string;
+  subscription_status: string;
+  current_period_end: string | null;
+  can_manage: boolean;
+};
+
+export type BillingUrlJson = { url: string };
 
 export type MemberJson = {
   user_id: string;

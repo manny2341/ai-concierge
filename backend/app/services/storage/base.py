@@ -85,3 +85,15 @@ class Storage(Protocol):
         same code path works whether the bytes live on local disk or in R2.
         """
         ...
+
+    def read_url(self, source_url: str) -> str:
+        """Return a browser-readable URL for a stored reference.
+
+        Local storage references are already readable. Private object stores
+        mint a short-lived signed URL each time a response is serialized.
+        """
+        ...
+
+    def normalize_reference(self, source_url: str) -> str:
+        """Turn a browser URL back into the stable reference persisted in DB."""
+        ...

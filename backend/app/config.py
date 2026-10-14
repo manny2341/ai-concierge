@@ -85,10 +85,19 @@ class Settings(BaseSettings):
     r2_access_key_id: str = ""
     r2_secret_access_key: str = ""
     r2_bucket: str = "ai-concierge-dev"
-    # Public read address for the bucket: a custom domain, or the bucket's
-    # r2.dev URL. The S3 endpoint above is not publicly readable, so without
-    # this we could upload but never serve what we uploaded.
+    # Optional legacy public address. New uploads stay private and are returned
+    # through short-lived S3-compatible presigned GET URLs. Keeping this setting
+    # lets deployments read rows written before the private-storage migration.
     r2_public_base: str = ""
+    r2_signed_url_ttl_seconds: int = Field(default=900, ge=60, le=86_400)
+
+    # Billing. Price ids point at recurring monthly Stripe Prices; product
+    # amounts and tax behaviour remain managed in Stripe rather than code.
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+    stripe_starter_price_id: str = ""
+    stripe_growth_price_id: str = ""
+    frontend_url: str = "http://localhost:3000"
 
     sentry_dsn: str = ""
 

@@ -9,6 +9,8 @@ class TenantRead(BaseModel):
     slug: str
     name: str
     plan: str
+    subscription_status: str
+    subscription_current_period_end: datetime | None
     created_at: datetime
 
 

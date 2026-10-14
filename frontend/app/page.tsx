@@ -59,12 +59,77 @@ export default async function HomePage() {
         </div>
 
         <div className="mt-12 grid w-full max-w-4xl gap-3 md:grid-cols-3">
-          <Card title="For guests" body="Chat instead of filling forms. Get matched to rooms that actually fit — quiet floor, gym, budget, all of it." />
-          <Card title="For property owners" body="Every enquiry captured, every preference logged, every viewing scheduled. See conversion in real time." />
-          <Card title="For pilots" body="Sign up in 30 seconds. Add a property, upload house rules, share your chat URL with prospects." />
+          <Card
+            title="For guests"
+            body="Chat instead of filling forms. Get matched to rooms that actually fit — quiet floor, gym, budget, all of it."
+          />
+          <Card
+            title="For property owners"
+            body="Every enquiry captured, every preference logged, every viewing scheduled. See conversion in real time."
+          />
+          <Card
+            title="For pilots"
+            body="Sign up in 30 seconds. Add a property, upload house rules, share your chat URL with prospects."
+          />
+        </div>
+
+        <div className="mt-16 w-full max-w-4xl">
+          <div className="mb-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Pricing</p>
+            <h2 className="mt-2 text-3xl font-bold">Simple monthly plans</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Start with a free trial, then choose the capacity that fits your portfolio.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <PricingCard
+              name="Starter"
+              price="£79"
+              description="1 property · 250 rooms · 2 team members · 2,000 AI chats"
+            />
+            <PricingCard
+              name="Growth"
+              price="£199"
+              description="5 properties · unlimited rooms · 10 team members · 10,000 AI chats"
+              featured
+            />
+          </div>
         </div>
       </section>
     </main>
+  );
+}
+
+function PricingCard({
+  name,
+  price,
+  description,
+  featured = false,
+}: {
+  name: string;
+  price: string;
+  description: string;
+  featured?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-xl border bg-background p-6 ${
+        featured ? "border-primary ring-1 ring-primary" : "border-border"
+      }`}
+    >
+      <div className="text-lg font-semibold">{name}</div>
+      <div className="mt-3">
+        <span className="text-3xl font-bold">{price}</span>
+        <span className="text-sm text-muted-foreground"> / month</span>
+      </div>
+      <p className="mt-3 text-sm text-muted-foreground">{description}</p>
+      <Link
+        href="/signup"
+        className="mt-5 inline-flex h-10 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90"
+      >
+        Start free trial
+      </Link>
+    </div>
   );
 }
 

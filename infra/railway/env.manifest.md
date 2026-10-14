@@ -33,9 +33,10 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"                    
 |---|---|
 | `ANTHROPIC_API_KEY` | Falls back to `MockLLM` — rule-based replies, no model. Guests get nonsense that looks like a product. |
 | `OPENAI_API_KEY` | Falls back to `FakeEmbedder` — hash-based vectors. Retrieval returns irrelevant chunks. |
-| `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE` | Falls back to local disk, which Railway wipes on every redeploy. **Every uploaded image and document is lost.** All four are needed. |
+| `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Falls back to local disk, which Railway wipes on every redeploy. **Every uploaded image and document is lost.** All four are needed. Keep the bucket private; reads are signed. |
 | `RESEND_API_KEY` | Emails are logged, not sent. Viewing confirmations never reach anyone. |
 | `SENTRY_DSN` | No error reporting. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_STARTER_PRICE_ID`, `STRIPE_GROWTH_PRICE_ID` | The billing page remains visible but checkout is disabled. All four are required to accept subscriptions safely. |
 
 ## Spend controls
 
@@ -61,6 +62,8 @@ console as well — only that one is enforced by Anthropic.
 | Variable | Note |
 |---|---|
 | `CORS_ORIGINS` | JSON array of app origins. The chat widget runs on tenant domains, but its requests come from inside our own iframe, so only our origins belong here. |
+| `FRONTEND_URL` | Public frontend origin used for Stripe Checkout and customer-portal return URLs. |
+| `R2_SIGNED_URL_TTL_SECONDS` | Private object read lifetime in seconds; defaults to `900`. |
 | `UPLOAD_ROOT` | Only used when R2 is unconfigured. Leave unset in production. |
 | `LOG_FORMAT` | `json` in production so logs are queryable. |
 

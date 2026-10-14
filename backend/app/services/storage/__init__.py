@@ -3,8 +3,8 @@
 Two implementations:
   - LocalStorage (default): files on disk under UPLOAD_ROOT, served by a static
     mount. Development only.
-  - R2Storage: Cloudflare R2 over the S3 API. Selected when R2_ENDPOINT,
-    R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_PUBLIC_BASE are all set.
+  - R2Storage: private Cloudflare R2 over the S3 API. Selected when the R2
+    endpoint, bucket and scoped credentials are set.
 
 Selection mirrors the LLM, embedding and email providers: configuration decides,
 and callers only see the Storage protocol.
@@ -31,16 +31,9 @@ _provider: Storage | None = None
 
 
 def r2_configured() -> bool:
-    """True when every R2 setting needed to both write and serve objects is set.
-
-    R2_PUBLIC_BASE is included deliberately: without it we can upload but cannot
-    produce a URL anyone can fetch, which would silently store unreachable
-    references. Better to stay on local storage than to half-enable R2.
-    """
+    """True when private R2 storage and presigned reads are available."""
     s = get_settings()
-    return bool(
-        s.r2_endpoint and s.r2_access_key_id and s.r2_secret_access_key and s.r2_public_base
-    )
+    return bool(s.r2_endpoint and s.r2_access_key_id and s.r2_secret_access_key and s.r2_bucket)
 
 
 def get_storage() -> Storage:
@@ -56,6 +49,7 @@ def get_storage() -> Storage:
         _provider = R2Storage(
             bucket=settings.r2_bucket,
             public_base=settings.r2_public_base,
+            signed_url_ttl_seconds=settings.r2_signed_url_ttl_seconds,
         )
     else:
         _provider = LocalStorage()

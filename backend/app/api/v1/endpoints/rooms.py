@@ -33,6 +33,7 @@ async def _load_facility_ids(db: AsyncSession, room_id: UUID) -> list[UUID]:
 
 
 def _to_read(room: Room, facility_ids: list[UUID]) -> RoomRead:
+    storage = get_storage()
     return RoomRead(
         id=room.id,
         tenant_id=room.tenant_id,
@@ -49,7 +50,7 @@ def _to_read(room: Room, facility_ids: list[UUID]) -> RoomRead:
         floor=room.floor,
         description=room.description,
         metadata=room.metadata_,
-        images=list(room.images or []),
+        images=[storage.read_url(url) for url in (room.images or [])],
         facility_ids=facility_ids,
         created_at=room.created_at,
         updated_at=room.updated_at,
@@ -285,9 +286,11 @@ async def remove_room_image(
     db: AsyncSession = Depends(get_db_tenant_scoped),
 ) -> RoomRead:
     room = await _get_room(db, room_id)
-    if url not in (room.images or []):
+    storage = get_storage()
+    stored_url = storage.normalize_reference(url)
+    if stored_url not in (room.images or []):
         raise HTTPException(status_code=404, detail="image not on this room")
-    room.images = [u for u in (room.images or []) if u != url]
+    room.images = [u for u in (room.images or []) if u != stored_url]
     await db.flush()
     current_facility_ids = await _load_facility_ids(db, room.id)
 
@@ -298,7 +301,7 @@ async def remove_room_image(
         action="room.image.remove",
         entity_type="room",
         entity_id=room.id,
-        diff={"removed_url": url},
+        diff={"removed_url": stored_url},
     )
     await db.commit()
     return _to_read(room, current_facility_ids)

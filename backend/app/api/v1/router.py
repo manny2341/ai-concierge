@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     analytics,
     auth,
+    billing,
     chat,
     conversations,
     documents,
@@ -38,4 +39,5 @@ api_router.include_router(scoring_config.router)
 api_router.include_router(viewings.chat_viewings_router)
 api_router.include_router(viewings.viewings_router)
 api_router.include_router(analytics.router)
+api_router.include_router(billing.router)
 api_router.include_router(gdpr.router)

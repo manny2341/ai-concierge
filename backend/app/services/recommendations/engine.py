@@ -21,6 +21,7 @@ from app.services.recommendations.scoring import (
     ScoreBreakdown,
     score_room,
 )
+from app.services.storage import get_storage
 
 
 @dataclass
@@ -142,9 +143,8 @@ async def _load_room_facilities(
 
 def _hero_image_for(room: dict[str, Any]) -> str | None:
     imgs = room.get("images") or []
-    if imgs:
-        return str(imgs[0])
-    return room.get("property_hero_url")
+    value = str(imgs[0]) if imgs else room.get("property_hero_url")
+    return get_storage().read_url(value) if value else None
 
 
 async def _persist_recommendation(

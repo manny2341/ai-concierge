@@ -26,6 +26,8 @@ async def get_current(ctx: TenantContext = Depends(require_tenant)) -> TenantRea
         slug=tenant.slug,
         name=tenant.name,
         plan=tenant.plan,
+        subscription_status=tenant.subscription_status,
+        subscription_current_period_end=tenant.subscription_current_period_end,
         created_at=tenant.created_at,
     )
 

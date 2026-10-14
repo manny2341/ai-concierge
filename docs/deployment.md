@@ -35,20 +35,19 @@ Never put production database credentials in repository-level secrets used by st
 ```bash
 # In the Cloudflare dashboard:
 1. R2 → Create bucket → name: ai-concierge-prod
-2. Settings → Public access: Allow (or configure custom domain access)
+2. Settings → Public access: Disabled
 3. Manage R2 API Tokens → Create API token
    - Permissions: Object Read + Write
    - Bucket: ai-concierge-prod
    - Save the Access Key ID + Secret
 
-# Save these three for the .env:
+# Save these four for the .env:
 #   R2_ENDPOINT              (e.g. https://<account>.r2.cloudflarestorage.com)
 #   R2_ACCESS_KEY_ID
 #   R2_SECRET_ACCESS_KEY
-#   R2_PUBLIC_BASE           the bucket's PUBLIC read address — a custom domain,
-#                            or its r2.dev URL. Not the same as R2_ENDPOINT,
-#                            which is the S3 API and is not publicly readable.
-#                            Storage stays on local disk until all four are set.
+#   R2_BUCKET
+# Browser reads use short-lived signed URLs. Do not enable r2.dev or expose a
+# public custom domain for application uploads.
 ```
 
 ### Railway (backend, worker, Postgres, Redis)
@@ -90,6 +89,22 @@ flow:
 Save the project URL and publishable key for Vercel. The backend needs only the
 project JWKS URL; never expose the Supabase service-role key to the frontend.
 
+### Stripe (monthly subscriptions)
+
+Create two products with recurring monthly Prices matching the public pricing
+page (Starter £79/month and Growth £199/month). Enable the Stripe customer
+portal, then create a webhook endpoint at:
+
+```
+https://api.your-domain.com/api/v1/billing/webhooks/stripe
+```
+
+Subscribe it to `checkout.session.completed`,
+`customer.subscription.updated`, `customer.subscription.deleted`, and
+`invoice.payment_failed`. Store the live secret key, webhook signing secret,
+and both recurring Price IDs only in Railway. The frontend never receives a
+Stripe secret.
+
 Set the following env vars on both `backend` and `worker` services in Railway:
 
 ```
@@ -119,7 +134,13 @@ R2_ENDPOINT=...
 R2_ACCESS_KEY_ID=...
 R2_SECRET_ACCESS_KEY=...
 R2_BUCKET=ai-concierge-prod
-R2_PUBLIC_BASE=https://files.yourdomain.com
+R2_SIGNED_URL_TTL_SECONDS=900
+
+STRIPE_SECRET_KEY=sk_live_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_STARTER_PRICE_ID=price_...
+STRIPE_GROWTH_PRICE_ID=price_...
+FRONTEND_URL=https://app.your-domain.com
 
 RESEND_API_KEY=re_...
 EMAIL_FROM=AI Concierge <concierge@your-domain.com>

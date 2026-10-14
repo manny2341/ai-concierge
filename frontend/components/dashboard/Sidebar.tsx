@@ -7,6 +7,7 @@ const NAV = [
   { href: "/dashboard/conversations", label: "Conversations", icon: "💬" },
   { href: "/dashboard/viewings", label: "Viewings", icon: "📅" },
   { href: "/dashboard/team", label: "Team", icon: "👥" },
+  { href: "/dashboard/billing", label: "Billing", icon: "💳" },
   { href: "/dashboard/settings/scoring", label: "Scoring", icon: "⚙️" },
   { href: "/dashboard/settings/embed", label: "Embed", icon: "🔗" },
 ];

@@ -30,12 +30,13 @@ WRITE_ROLES = ("owner", "manager")
 
 
 def _to_read(doc: Document) -> DocumentRead:
+    storage = get_storage()
     return DocumentRead(
         id=doc.id,
         tenant_id=doc.tenant_id,
         property_id=doc.property_id,
         title=doc.title,
-        source_url=doc.source_url,
+        source_url=storage.read_url(doc.source_url),
         mime_type=doc.mime_type,
         byte_size=doc.byte_size,
         status=doc.status,

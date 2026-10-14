@@ -93,3 +93,9 @@ class LocalStorage:
         if not path.is_file():
             raise DocumentNotFoundError(f"no file at {path}")
         return path.read_bytes()
+
+    def read_url(self, source_url: str) -> str:
+        return source_url
+
+    def normalize_reference(self, source_url: str) -> str:
+        return source_url

@@ -84,12 +84,12 @@ async def test_upload_lands_in_bucket_and_worker_reads_it_back(
     assert r.status_code == 201, r.text
     doc = r.json()
 
-    # The stored reference must point at the bucket, not at localhost/uploads.
-    assert doc["source_url"].startswith(PUBLIC_BASE), doc["source_url"]
+    # API responses receive a short-lived read URL while the DB keeps an r2:// ref.
+    assert "Signature=" in doc["source_url"], doc["source_url"]
     assert "/uploads/" not in doc["source_url"]
 
     # The bytes are really in the bucket.
-    key = doc["source_url"][len(PUBLIC_BASE) + 1 :]
+    key = f"{doc['tenant_id']}/documents/{doc['id'].replace('-', '')}.txt"
     assert r2_backend.get_object(Bucket=BUCKET, Key=key)["Body"].read() == HOUSE_RULES
 
     # The worker ingests straight from R2.
@@ -164,7 +164,7 @@ async def test_missing_object_marks_the_document_failed(
         )
     ).json()
 
-    key = doc["source_url"][len(PUBLIC_BASE) + 1 :]
+    key = f"{doc['tenant_id']}/documents/{doc['id'].replace('-', '')}.txt"
     r2_backend.delete_object(Bucket=BUCKET, Key=key)
 
     await _embed_document_async(doc["id"], doc["tenant_id"])

@@ -192,12 +192,10 @@ the correct chunk with source metadata.
 provider package matching the LLM/embedding/email pattern: `base.py`, `local.py`, `r2.py`,
 with `get_storage()` selecting on configuration.
 
-- [x] R2 backend implemented over boto3 against the S3 API. Two R2-specific details
-      that are easy to get wrong: the signing region must be the literal `"auto"`, and
-      the S3 endpoint is **not** a public read URL, so serving objects needs a separate
-      `R2_PUBLIC_BASE` (custom domain or `r2.dev`). The backend only activates when all
-      four R2 settings are present — a partial config would otherwise store references
-      nobody can fetch.
+- [x] R2 backend implemented over boto3 against the S3 API. The signing region is the
+      literal `"auto"`; buckets stay private, rows hold stable `r2://` references, and
+      API responses mint short-lived signed GET URLs. The backend activates when the
+      endpoint, access key, secret key, and bucket are all present.
 - [x] boto3 is synchronous, so every call goes through `asyncio.to_thread`; blocking the
       loop in a request handler would stall every other connection in the process.
 - [x] **Removed the worker's filesystem dependency.** `read_document()` on the Storage
@@ -209,9 +207,9 @@ with `get_storage()` selecting on configuration.
       before upload, failures surfacing as `StorageError`) and 3 end-to-end tests proving
       an API upload lands in the bucket and the worker ingests it from there — with an
       assertion that fails if anything touches local disk.
-- [ ] **Needs real credentials to close:** set the four R2 values, upload an image, and
-      confirm it survives `docker compose down && up` (and a Railway redeploy). moto
-      proves the code path; only real R2 proves the account setup.
+- [x] Real R2 credentials installed on Railway and access verified. The remaining
+      production smoke test is uploading an image and confirming it survives a Railway
+      redeploy while the returned signed URL expires as configured.
 - [ ] **Deferred: presigned URLs for direct browser upload.** Uploads currently stream
       through the API, which is correct and durable but means large files cross the
       backend twice. Going direct changes the frontend upload contract (request a

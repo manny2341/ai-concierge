@@ -6,16 +6,14 @@ import {
   apiFetch,
   ApiError,
   type AuthedResponse,
+  type BillingUrlJson,
   type ChunkJson,
   type InviteJson,
   type PropertyJson,
   type RoomJson,
 } from "@/lib/api";
 import { clearSession, readSession, writeSession } from "@/lib/session";
-import {
-  acceptSupabaseInvite,
-  bootstrapSupabaseUser,
-} from "@/lib/supabase/bootstrap";
+import { acceptSupabaseInvite, bootstrapSupabaseUser } from "@/lib/supabase/bootstrap";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -50,7 +48,9 @@ export async function signupAction(_: ActionState, form: FormData): Promise<Acti
     });
     if (error) return { error: error.message };
     if (!data.session) {
-      return { message: "Check your email to confirm your account, then continue to the dashboard." };
+      return {
+        message: "Check your email to confirm your account, then continue to the dashboard.",
+      };
     }
     try {
       await bootstrapSupabaseUser(data.session.access_token, {
@@ -116,10 +116,46 @@ export async function logoutAction(): Promise<void> {
   redirect("/login");
 }
 
-export async function createInviteAction(
-  _: ActionState,
-  form: FormData,
-): Promise<ActionState> {
+/* ─── Billing ───────────────────────────────────────────────────────────── */
+
+export async function startCheckoutAction(plan: "starter" | "growth"): Promise<void> {
+  const session = await readSession();
+  if (!session) redirect("/login");
+
+  let destination: string;
+  try {
+    const result = await apiFetch<BillingUrlJson>("/billing/checkout", {
+      method: "POST",
+      token: session.token,
+      body: JSON.stringify({ plan }),
+    });
+    destination = result.url;
+  } catch (error) {
+    const message = error instanceof ApiError ? error.message : "checkout is unavailable";
+    redirect(`/dashboard/billing?error=${encodeURIComponent(message)}`);
+  }
+  redirect(destination);
+}
+
+export async function openBillingPortalAction(): Promise<void> {
+  const session = await readSession();
+  if (!session) redirect("/login");
+
+  let destination: string;
+  try {
+    const result = await apiFetch<BillingUrlJson>("/billing/portal", {
+      method: "POST",
+      token: session.token,
+    });
+    destination = result.url;
+  } catch (error) {
+    const message = error instanceof ApiError ? error.message : "billing portal is unavailable";
+    redirect(`/dashboard/billing?error=${encodeURIComponent(message)}`);
+  }
+  redirect(destination);
+}
+
+export async function createInviteAction(_: ActionState, form: FormData): Promise<ActionState> {
   const session = await readSession();
   if (!session) return { error: "not authenticated" };
 
@@ -142,10 +178,7 @@ export async function createInviteAction(
 
 /* ─── Properties ─────────────────────────────────────────────────────────── */
 
-export async function createPropertyAction(
-  _: ActionState,
-  form: FormData,
-): Promise<ActionState> {
+export async function createPropertyAction(_: ActionState, form: FormData): Promise<ActionState> {
   const session = await readSession();
   if (!session) return { error: "not authenticated" };
 
@@ -328,10 +361,7 @@ export async function uploadDocumentAction(
   return null;
 }
 
-export async function deleteDocumentAction(
-  propertyId: string,
-  documentId: string,
-): Promise<void> {
+export async function deleteDocumentAction(propertyId: string, documentId: string): Promise<void> {
   const session = await readSession();
   if (!session) return;
   await apiFetch<null>(`/documents/${documentId}`, {
@@ -443,7 +473,9 @@ export async function acceptInviteAction(
     });
     if (error) return { error: error.message };
     if (!data.session) {
-      return { message: "Check your email to confirm your account and finish joining the workspace." };
+      return {
+        message: "Check your email to confirm your account and finish joining the workspace.",
+      };
     }
     try {
       await acceptSupabaseInvite(data.session.access_token, token, fullName);

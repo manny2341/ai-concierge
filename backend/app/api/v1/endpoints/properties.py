@@ -13,6 +13,7 @@ from app.auth.deps import TenantContext, get_db_tenant_scoped, require_role, req
 from app.db.models import Property, Room
 from app.schemas.property import PropertyCreate, PropertyRead, PropertyUpdate
 from app.services.audit import write_audit
+from app.services.storage import get_storage
 
 router = APIRouter(prefix="/properties", tags=["properties"])
 
@@ -20,6 +21,7 @@ WRITE_ROLES = ("owner", "manager")
 
 
 def _to_read(prop: Property, room_count: int) -> PropertyRead:
+    storage = get_storage()
     return PropertyRead(
         id=prop.id,
         tenant_id=prop.tenant_id,
@@ -33,7 +35,7 @@ def _to_read(prop: Property, room_count: int) -> PropertyRead:
         latitude=prop.latitude,
         longitude=prop.longitude,
         description=prop.description,
-        hero_image_url=prop.hero_image_url,
+        hero_image_url=storage.read_url(prop.hero_image_url) if prop.hero_image_url else None,
         metadata=prop.metadata_,
         room_count=room_count,
         created_at=prop.created_at,

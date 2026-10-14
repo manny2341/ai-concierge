@@ -4,9 +4,8 @@ R2 speaks the S3 API, so boto3 drives it with a custom ``endpoint_url``. Two
 things differ from S3 proper and are easy to get wrong:
 
 * R2 has no regions. The signing region must be the literal ``"auto"``.
-* Buckets are private by default and the S3 endpoint is not a public read URL.
-  Serving a stored object therefore needs either a bucket custom domain or the
-  bucket's ``r2.dev`` address, configured as ``R2_PUBLIC_BASE``.
+* Buckets stay private. Database rows hold an ``r2://`` reference, and API
+  responses turn that reference into a short-lived presigned GET URL.
 
 boto3 is synchronous, so every call is pushed to a worker thread — blocking the
 event loop inside a request handler would stall every other connection the
@@ -20,6 +19,7 @@ import mimetypes
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from urllib.parse import unquote, urlparse
 from uuid import UUID, uuid4
 
 import boto3
@@ -64,32 +64,46 @@ class R2Storage:
         self,
         *,
         bucket: str,
-        public_base: str,
+        public_base: str = "",
+        signed_url_ttl_seconds: int = 900,
         client: Any | None = None,
     ) -> None:
         self._bucket = bucket
-        # Trailing slashes would double up when composing object URLs.
+        # Legacy only: old rows may still contain a public custom-domain URL.
         self._public_base = public_base.rstrip("/")
+        self._signed_url_ttl_seconds = signed_url_ttl_seconds
         self._client = client if client is not None else _client()
 
     # ── helpers ─────────────────────────────────────────────────────────────
 
-    def _url_for(self, key: str) -> str:
-        return f"{self._public_base}/{key}"
+    def _reference_for(self, key: str) -> str:
+        return f"r2://{self._bucket}/{key}"
 
     def _key_from_url(self, source_url: str) -> str:
         """Recover the object key from a URL we previously handed out.
 
-        Only ``source_url`` is persisted, so the key is derived rather than
-        stored. A URL from another backend (or from a previous R2_PUBLIC_BASE)
-        will not match, and is reported rather than guessed at.
+        New rows use ``r2://bucket/key``. Legacy public-base URLs and current
+        presigned S3 URLs are accepted so existing rows and image-removal forms
+        continue to work across the migration.
         """
+        reference_prefix = f"r2://{self._bucket}/"
+        if source_url.startswith(reference_prefix):
+            return source_url[len(reference_prefix) :]
+
         base = f"{self._public_base}/"
-        if source_url.startswith(base):
+        if self._public_base and source_url.startswith(base):
             return source_url[len(base) :]
-        raise DocumentNotFoundError(
-            f"{source_url!r} is not an object in this bucket (expected prefix {base!r})"
-        )
+
+        parsed = urlparse(source_url)
+        endpoint = urlparse(get_settings().r2_endpoint)
+        if parsed.scheme == "https" and parsed.netloc == f"{self._bucket}.{endpoint.netloc}":
+            return unquote(parsed.path).lstrip("/")
+        if parsed.scheme == "https" and parsed.netloc == endpoint.netloc:
+            path = unquote(parsed.path).lstrip("/")
+            bucket_prefix = f"{self._bucket}/"
+            if path.startswith(bucket_prefix):
+                return path[len(bucket_prefix) :]
+        raise DocumentNotFoundError(f"{source_url!r} is not an object in bucket {self._bucket!r}")
 
     async def _put(self, key: str, content: bytes, content_type: str) -> None:
         def _call() -> None:
@@ -119,7 +133,7 @@ class R2Storage:
         ext = mimetypes.guess_extension(content_type) or ".bin"
         key = f"{tenant_id}/{room_id}/{uuid4().hex}{ext}"
         await self._put(key, content, content_type)
-        return self._url_for(key)
+        return self._reference_for(key)
 
     async def save_document(
         self,
@@ -134,7 +148,7 @@ class R2Storage:
         key = f"{tenant_id}/documents/{document_id.hex}{ext}"
         await self._put(key, content, content_type)
         # No local_path: the worker has no shared disk and must read_document.
-        return SavedDocument(public_url=self._url_for(key), local_path=None)
+        return SavedDocument(public_url=self._reference_for(key), local_path=None)
 
     async def read_document(self, source_url: str) -> bytes:
         key = self._key_from_url(source_url)
@@ -151,3 +165,24 @@ class R2Storage:
             if code in {"NoSuchKey", "404", "NotFound"}:
                 raise DocumentNotFoundError(f"no object at {key}") from e
             raise StorageError(f"R2 download failed for {key}: {e}") from e
+
+    def read_url(self, source_url: str) -> str:
+        """Mint a browser URL without making the bucket public."""
+        try:
+            key = self._key_from_url(source_url)
+        except DocumentNotFoundError:
+            # Property hero images may legitimately be external URLs.
+            return source_url
+        return str(
+            self._client.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": self._bucket, "Key": key},
+                ExpiresIn=self._signed_url_ttl_seconds,
+            )
+        )
+
+    def normalize_reference(self, source_url: str) -> str:
+        try:
+            return self._reference_for(self._key_from_url(source_url))
+        except DocumentNotFoundError:
+            return source_url
