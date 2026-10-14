@@ -263,4 +263,9 @@ export type AnalyticsOverviewJson = {
   daily: { date: string; count: number }[];
   top_facilities: { key: string; label: string; count: number }[];
   top_rooms: { key: string; label: string; count: number }[];
+  llm_usage: {
+    tokens_used: number;
+    token_cap: number;
+    enabled: boolean;
+  } | null;
 };

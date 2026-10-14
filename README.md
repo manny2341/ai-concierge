@@ -2,13 +2,16 @@
 
 AI-powered concierge SaaS for hotels, student accommodations, estate agents, and property management companies. Guests chat instead of filling forms; the assistant recommends the right room and books the viewing.
 
-**Status:** MVP feature-complete and tested; **not yet deployed, and not yet
-connected to any real AI provider.**
+**Status:** MVP feature-complete, tested, and deployed to Vercel and Railway.
+Hosted authentication, private R2 storage, email delivery, and Sentry monitoring
+are configured. Anthropic/OpenAI quality validation and Stripe checkout are still
+required before accepting paying customers.
 
 All ten roadmap phases are built — 158 backend tests and 28 frontend tests pass
-in CI. The gap to a live pilot is credentials and provisioning, not features:
-with no API keys set, the app runs on a deterministic mock LLM and a hash-based
-fake embedder, so retrieval and reply quality are currently unmeasured.
+in CI. The main gap to a live pilot is provider validation and commercial
+hardening: without Anthropic/OpenAI keys, the deployed app uses a deterministic
+mock LLM and a hash-based fake embedder, so retrieval and reply quality remain
+unmeasured.
 
 See [`docs/go-live.md`](docs/go-live.md) for exactly what remains, what is
 already done, and which items need credentials only the owner can supply.

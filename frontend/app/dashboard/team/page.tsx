@@ -50,7 +50,8 @@ export default async function TeamPage() {
         <div className="rounded-lg border border-border bg-background p-6">
           <h2 className="mb-2 font-semibold">Invite a teammate</h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            We&apos;ll create an invite token you can share with them. Email delivery ships in Phase 9.
+            Create a secure invite link, then copy and send it to your teammate. Links expire after
+            seven days.
           </p>
           <InviteForm />
         </div>

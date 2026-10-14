@@ -11,6 +11,10 @@ export default async function AnalyticsPage() {
 
   const maxDaily = Math.max(1, ...overview.daily.map((d) => d.count));
   const maxFunnel = Math.max(1, ...overview.funnel.map((f) => f.count));
+  const usage = overview.llm_usage;
+  const usagePercent = usage?.token_cap
+    ? Math.min(100, (usage.tokens_used / usage.token_cap) * 100)
+    : 0;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -22,9 +26,21 @@ export default async function AnalyticsPage() {
       </div>
 
       <section className="grid gap-3 md:grid-cols-4">
-        <StatCard label="Conversations" value={overview.conversations} sub={`${overview.conversations_last_7d} in the last 7 days`} />
-        <StatCard label="Recommendations" value={overview.recommendations} sub="rooms surfaced in chat" />
-        <StatCard label="Viewings pending" value={overview.viewings_pending} sub="needs a decision" />
+        <StatCard
+          label="Conversations"
+          value={overview.conversations}
+          sub={`${overview.conversations_last_7d} in the last 7 days`}
+        />
+        <StatCard
+          label="Recommendations"
+          value={overview.recommendations}
+          sub="rooms surfaced in chat"
+        />
+        <StatCard
+          label="Viewings pending"
+          value={overview.viewings_pending}
+          sub="needs a decision"
+        />
         <StatCard
           label="Avg match score"
           value={
@@ -35,6 +51,47 @@ export default async function AnalyticsPage() {
           sub="across all recommendations"
         />
       </section>
+
+      {usage ? (
+        <section className="rounded-lg border border-border bg-background p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">AI usage this month</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Input and output tokens used by guest conversations in the current calendar month.
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-lg font-semibold">{usage.tokens_used.toLocaleString()}</div>
+              <div className="text-xs text-muted-foreground">
+                {usage.token_cap > 0
+                  ? `of ${usage.token_cap.toLocaleString()} tokens`
+                  : "No monthly cap configured"}
+              </div>
+            </div>
+          </div>
+          {usage.token_cap > 0 ? (
+            <div
+              className="mt-4 h-2 overflow-hidden rounded-full bg-secondary"
+              role="progressbar"
+              aria-label="Monthly AI allowance used"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(usagePercent)}
+            >
+              <div
+                className="h-full rounded-full bg-primary"
+                style={{ width: `${usagePercent}%` }}
+              />
+            </div>
+          ) : null}
+          {!usage.enabled ? (
+            <p className="mt-3 text-sm font-medium text-destructive">
+              AI replies are currently paused.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="rounded-lg border border-border bg-background p-6">
         <h2 className="mb-4 font-semibold">Conversion funnel</h2>
@@ -71,9 +128,7 @@ export default async function AnalyticsPage() {
                   title={`${d.date}: ${d.count}`}
                 />
               </div>
-              <div className="text-[9px] text-muted-foreground">
-                {d.date.slice(5)}
-              </div>
+              <div className="text-[9px] text-muted-foreground">{d.date.slice(5)}</div>
             </div>
           ))}
         </div>

@@ -71,8 +71,8 @@ export default async function BillingPage({
       {params.error ? <Notice tone="error">{params.error}</Notice> : null}
       {!billing.configured ? (
         <Notice tone="neutral">
-          Billing is ready in the application, but Stripe price credentials still need to be added
-          by the operator.
+          Online checkout is being completed. Your current plan will not change until Stripe is
+          connected.
         </Notice>
       ) : null}
 

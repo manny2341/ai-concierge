@@ -180,30 +180,57 @@ export async function createInviteAction(_: ActionState, form: FormData): Promis
 
 /* ─── Properties ─────────────────────────────────────────────────────────── */
 
-export async function createPropertyAction(_: ActionState, form: FormData): Promise<ActionState> {
-  const session = await readSession();
-  if (!session) return { error: "not authenticated" };
-
-  const body = {
+function propertyBody(form: FormData) {
+  return {
     name: String(form.get("name") ?? "").trim(),
     type: String(form.get("type") ?? "student"),
+    address_line1: String(form.get("address_line1") ?? "").trim() || null,
     city: String(form.get("city") ?? "").trim() || null,
     postcode: String(form.get("postcode") ?? "").trim() || null,
     description: String(form.get("description") ?? "").trim() || null,
   };
+}
+
+export async function createPropertyAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const session = await readSession();
+  if (!session) return { error: "not authenticated" };
 
   let prop: PropertyJson;
   try {
     prop = await apiFetch<PropertyJson>("/properties", {
       method: "POST",
       token: session.token,
-      body: JSON.stringify(body),
+      body: JSON.stringify(propertyBody(form)),
     });
   } catch (e) {
     return { error: e instanceof ApiError ? e.message : "create failed" };
   }
   revalidatePath("/dashboard/properties");
   redirect(`/dashboard/properties/${prop.id}`);
+}
+
+export async function updatePropertyAction(
+  propertyId: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const session = await readSession();
+  if (!session) return { error: "not authenticated" };
+
+  try {
+    await apiFetch<PropertyJson>(`/properties/${propertyId}`, {
+      method: "PATCH",
+      token: session.token,
+      body: JSON.stringify(propertyBody(form)),
+    });
+  } catch (e) {
+    return { error: e instanceof ApiError ? e.message : "update failed" };
+  }
+
+  revalidatePath(`/dashboard/properties/${propertyId}`);
+  revalidatePath(`/dashboard/properties/${propertyId}/settings`);
+  revalidatePath("/dashboard/properties");
+  return { message: "Property details saved." };
 }
 
 export async function deletePropertyAction(propertyId: string): Promise<void> {
@@ -241,6 +268,8 @@ export async function createRoomAction(
     size_sqm: form.get("size_sqm") ? String(form.get("size_sqm")) : null,
     floor: form.get("floor") ? Number(form.get("floor")) : null,
     description: String(form.get("description") ?? "").trim() || null,
+    available_from: String(form.get("available_from") ?? "") || null,
+    available_until: String(form.get("available_until") ?? "") || null,
     facility_ids: _parseFacilityIds(form),
   };
 
@@ -276,6 +305,8 @@ export async function updateRoomAction(
     size_sqm: form.get("size_sqm") ? String(form.get("size_sqm")) : null,
     floor: form.get("floor") ? Number(form.get("floor")) : null,
     description: String(form.get("description") ?? "").trim() || null,
+    available_from: String(form.get("available_from") ?? "") || null,
+    available_until: String(form.get("available_until") ?? "") || null,
     facility_ids: _parseFacilityIds(form),
   };
 

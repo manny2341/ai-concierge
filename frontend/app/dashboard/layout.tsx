@@ -19,8 +19,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="flex min-h-screen">
       <Sidebar tenantName={tenant.name} />
       <div className="flex min-h-screen flex-1 flex-col">
-        <TopBar email={session.user.email} role={role} />
-        <main className="flex-1 bg-secondary/20 p-6">{children}</main>
+        <TopBar email={session.user.email} role={role} tenantName={tenant.name} />
+        <main className="flex-1 bg-secondary/20 p-4 sm:p-6">{children}</main>
       </div>
     </div>
   );

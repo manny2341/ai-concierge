@@ -30,7 +30,12 @@ export function RoomForm({
       <ErrorBanner message={state?.error} />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Room name" name="name" placeholder="Room 204" defaultValue={initial?.name ?? ""} />
+        <Field
+          label="Room name"
+          name="name"
+          placeholder="Room 204"
+          defaultValue={initial?.name ?? ""}
+        />
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Type</span>
           <select
@@ -106,6 +111,29 @@ export function RoomForm({
         </label>
       </div>
 
+      <div>
+        <div className="mb-2 text-sm font-medium">Availability window</div>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Optional dates help the concierge recommend rooms that match a guest&apos;s move-in plans.
+        </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field
+            label="Available from"
+            name="available_from"
+            type="date"
+            required={false}
+            defaultValue={initial?.available_from ?? ""}
+          />
+          <Field
+            label="Available until"
+            name="available_until"
+            type="date"
+            required={false}
+            defaultValue={initial?.available_until ?? ""}
+          />
+        </div>
+      </div>
+
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium">Description</span>
         <textarea
@@ -150,9 +178,12 @@ export function RoomForm({
 }
 
 function groupBy<T, K extends string>(items: T[], key: (t: T) => K): Record<K, T[]> {
-  return items.reduce((acc, item) => {
-    const k = key(item);
-    (acc[k] ??= []).push(item);
-    return acc;
-  }, {} as Record<K, T[]>);
+  return items.reduce(
+    (acc, item) => {
+      const k = key(item);
+      (acc[k] ??= []).push(item);
+      return acc;
+    },
+    {} as Record<K, T[]>,
+  );
 }

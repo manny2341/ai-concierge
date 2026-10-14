@@ -129,10 +129,10 @@ export default async function HomePage() {
                     Start free trial
                   </Link>
                   <Link
-                    href="/c/demo"
+                    href="/c/steady-manor"
                     className="inline-flex min-h-12 items-center border border-black/35 px-6 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-black hover:text-white"
                   >
-                    Try the concierge
+                    Try the live demo
                   </Link>
                 </div>
               </div>
@@ -360,7 +360,7 @@ export default async function HomePage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-x-7 gap-y-3 text-[10px] uppercase tracking-[0.16em] sm:justify-end">
-            <Link href="/c/demo" className="hover:text-white/50">
+            <Link href="/c/steady-manor" className="hover:text-white/50">
               Demo
             </Link>
             <Link href="/login" className="hover:text-white/50">

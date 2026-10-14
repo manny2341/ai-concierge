@@ -1,16 +1,17 @@
 # Demo → Live: Go-Live Plan
 
-**Status at time of writing:** all 10 roadmap phases are code-complete; 158 backend and
-28 frontend tests pass, but every external integration runs on its mock path and nothing
-is deployed.
-This document covers the gap between "runs on a laptop" and "a paying tenant depends on it."
+**Status updated 2026-10-14:** all 10 roadmap phases are code-complete and the app is
+deployed to Vercel and Railway. Supabase auth, private Cloudflare R2 storage, Resend,
+and Sentry are configured. Anthropic/OpenAI still run on mock fallbacks, Stripe is not
+configured, and production provider smoke tests remain before a paying tenant should
+depend on the service.
 
 `deployment.md` covers *provisioning* (how to create the Railway/Vercel/R2 resources).
 This covers *readiness* — what must change in the code and config before that provisioning
 is safe to point real users at.
 
-**Critical path:** Stage 0 → 1 → 2 → 4 → 6. Stages 3, 5 and 7 can run in parallel.
-**Realistic effort:** 8–12 working days solo.
+**Current critical path:** real LLM + embeddings → re-embed data → end-to-end guest
+journey → Stripe + quota enforcement → legal and operational sign-off.
 
 ---
 
@@ -226,8 +227,8 @@ confirmation with the ICS attachment. Delivery is best-effort: the database muta
 remains successful during an email outage, while a redacted event records the failure.
 Phase 9's gate has still never been exercised against real delivery.
 
-- [ ] Set `RESEND_API_KEY`; confirm the provider switches off `MockEmailer`.
-- [ ] Verify SPF/DKIM on the sending domain, or confirmations land in spam.
+- [x] `RESEND_API_KEY` is configured on Railway.
+- [x] The sending domain is verified with SPF/DKIM.
 - [ ] Run the Phase 9 gate end to end and time it.
 - [x] Failed deliveries emit a PII-safe structured log and Sentry event with only the
       provider, notification type, and exception class. Provider responses, recipients,

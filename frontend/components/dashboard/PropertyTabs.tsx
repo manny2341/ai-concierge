@@ -9,7 +9,12 @@ export function PropertyTabs({
   active: "rooms" | "documents" | "settings";
   counts?: { rooms?: number; documents?: number };
 }) {
-  const tabs: { key: "rooms" | "documents" | "settings"; label: string; href: string; count?: number; stub?: boolean }[] = [
+  const tabs: {
+    key: "rooms" | "documents" | "settings";
+    label: string;
+    href: string;
+    count?: number;
+  }[] = [
     {
       key: "rooms",
       label: "Rooms",
@@ -25,36 +30,27 @@ export function PropertyTabs({
     {
       key: "settings",
       label: "Settings",
-      href: `/dashboard/properties/${propertyId}`,
-      stub: true,
+      href: `/dashboard/properties/${propertyId}/settings`,
     },
   ];
 
   return (
     <nav className="flex gap-4 border-b border-border">
-      {tabs.map((t) =>
-        t.stub ? (
-          <span
-            key={t.key}
-            className="cursor-not-allowed px-1 pb-2 text-sm text-muted-foreground"
-          >
-            {t.label} (soon)
-          </span>
-        ) : (
-          <Link
-            key={t.key}
-            href={t.href}
-            className={
-              t.key === active
-                ? "border-b-2 border-primary px-1 pb-2 text-sm font-medium"
-                : "px-1 pb-2 text-sm text-muted-foreground hover:text-foreground"
-            }
-          >
-            {t.label}
-            {typeof t.count === "number" ? ` (${t.count})` : ""}
-          </Link>
-        ),
-      )}
+      {tabs.map((t) => (
+        <Link
+          key={t.key}
+          href={t.href}
+          aria-current={t.key === active ? "page" : undefined}
+          className={
+            t.key === active
+              ? "border-b-2 border-primary px-1 pb-2 text-sm font-medium"
+              : "px-1 pb-2 text-sm text-muted-foreground hover:text-foreground"
+          }
+        >
+          {t.label}
+          {typeof t.count === "number" ? ` (${t.count})` : ""}
+        </Link>
+      ))}
     </nav>
   );
 }

@@ -1,18 +1,12 @@
-import Link from "next/link";
+"use client";
 
-const NAV = [
-  { href: "/dashboard", label: "Overview", icon: "📊" },
-  { href: "/dashboard/analytics", label: "Analytics", icon: "📈" },
-  { href: "/dashboard/properties", label: "Properties", icon: "🏘️" },
-  { href: "/dashboard/conversations", label: "Conversations", icon: "💬" },
-  { href: "/dashboard/viewings", label: "Viewings", icon: "📅" },
-  { href: "/dashboard/team", label: "Team", icon: "👥" },
-  { href: "/dashboard/billing", label: "Billing", icon: "💳" },
-  { href: "/dashboard/settings/scoring", label: "Scoring", icon: "⚙️" },
-  { href: "/dashboard/settings/embed", label: "Embed", icon: "🔗" },
-];
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { DASHBOARD_NAV, isActiveDashboardRoute } from "./navigation";
 
 export function Sidebar({ tenantName }: { tenantName: string }) {
+  const pathname = usePathname();
+
   return (
     <aside className="hidden w-60 shrink-0 border-r border-border bg-secondary/30 md:block">
       <div className="border-b border-border px-4 py-4">
@@ -20,16 +14,22 @@ export function Sidebar({ tenantName }: { tenantName: string }) {
         <div className="mt-1 truncate font-semibold">{tenantName}</div>
       </div>
       <nav className="space-y-1 p-2">
-        {NAV.map((n) => (
-          <Link
-            key={n.href}
-            href={n.href}
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-secondary"
-          >
-            <span aria-hidden>{n.icon}</span>
-            <span>{n.label}</span>
-          </Link>
-        ))}
+        {DASHBOARD_NAV.map((n) => {
+          const active = isActiveDashboardRoute(pathname, n.href);
+          return (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${
+                active ? "bg-secondary font-medium" : "hover:bg-secondary"
+              }`}
+            >
+              <span aria-hidden>{n.icon}</span>
+              <span>{n.label}</span>
+            </Link>
+          );
+        })}
       </nav>
     </aside>
   );
