@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { RecommendationJson } from "@/lib/api";
 import { ViewingModal } from "@/components/chat/ViewingModal";
@@ -14,10 +15,12 @@ export function RoomCard({
   rec,
   sessionId,
   sessionToken,
+  tenantSlug,
 }: {
   rec: RecommendationJson;
   sessionId?: string;
   sessionToken?: string;
+  tenantSlug: string;
 }) {
   const match = Math.round(rec.breakdown.total * 100);
   const symbol = CURRENCY_SYMBOL[rec.price_currency] ?? rec.price_currency + " ";
@@ -72,14 +75,24 @@ export function RoomCard({
 
           <p className="mb-3 text-xs text-muted-foreground">{rec.reasoning}</p>
 
-          <button
-            type="button"
-            disabled={!canBook}
-            onClick={() => setOpen(true)}
-            className="w-full rounded-md border border-border py-1.5 text-xs font-medium hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Request viewing
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href={`/c/${tenantSlug}/rooms/${rec.room_id}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-9 items-center justify-center rounded-md border border-border px-2 text-center text-xs font-medium hover:bg-secondary"
+            >
+              View room
+            </Link>
+            <button
+              type="button"
+              disabled={!canBook}
+              onClick={() => setOpen(true)}
+              className="min-h-9 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Request viewing
+            </button>
+          </div>
         </div>
       </div>
 

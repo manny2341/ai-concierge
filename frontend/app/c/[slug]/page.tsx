@@ -1,5 +1,6 @@
 import { apiFetch, type ChatSessionJson } from "@/lib/api";
 import { notFound } from "next/navigation";
+import { GuestNav } from "@/components/chat/GuestNav";
 import { ChatWindow } from "./chat-window";
 import { EmbedCloseButton } from "./embed-close";
 
@@ -10,12 +11,14 @@ export default async function PublicChatPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ embed?: string }>;
+  searchParams: Promise<{ embed?: string; room?: string }>;
 }) {
   const { slug } = await params;
   // Inside the widget's iframe the panel already frames the conversation, so
   // the page drops its own header, gradient and footer and fills the frame.
-  const embedded = (await searchParams).embed === "1";
+  const query = await searchParams;
+  const embedded = query.embed === "1";
+  const initialRoomName = query.room?.trim().slice(0, 128) || undefined;
 
   let session: ChatSessionJson;
   try {
@@ -37,7 +40,17 @@ export default async function PublicChatPage({
             </div>
             <h1 className="truncate text-sm font-semibold">{session.tenant_name}</h1>
           </div>
-          <EmbedCloseButton />
+          <div className="flex items-center gap-3">
+            <a
+              href={`/c/${slug}/rooms`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-medium underline underline-offset-4"
+            >
+              Rooms
+            </a>
+            <EmbedCloseButton />
+          </div>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col p-3">
@@ -45,6 +58,8 @@ export default async function PublicChatPage({
             sessionId={session.session_id}
             sessionToken={session.session_token}
             tenantName={session.tenant_name}
+            tenantSlug={slug}
+            initialRoomName={initialRoomName}
           />
         </div>
       </main>
@@ -54,19 +69,14 @@ export default async function PublicChatPage({
   return (
     <main className="min-h-screen bg-gradient-to-b from-secondary/40 to-background">
       <div className="mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-6 md:py-10">
-        <header className="mb-4">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">
-            AI concierge
-          </div>
-          <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
-            {session.tenant_name}
-          </h1>
-        </header>
+        <GuestNav slug={slug} tenantName={session.tenant_name} active="chat" />
 
         <ChatWindow
           sessionId={session.session_id}
           sessionToken={session.session_token}
           tenantName={session.tenant_name}
+          tenantSlug={slug}
+          initialRoomName={initialRoomName}
         />
 
         <p className="mt-4 text-center text-xs text-muted-foreground">

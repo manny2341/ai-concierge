@@ -11,24 +11,34 @@ type Message =
   | { id: string; role: "assistant"; content: string; streaming?: boolean }
   | { id: string; role: "recommendations"; rooms: RecommendationJson[] };
 
-const OPENERS = [
-  "Hi there — I can help you find a room. What are you looking for?",
-];
+const OPENERS = ["Hi there — I can help you find a room. What are you looking for?"];
 
 export function ChatWindow({
   sessionId,
   sessionToken,
   tenantName,
+  tenantSlug,
+  initialRoomName,
 }: {
   sessionId: string;
   sessionToken: string;
   tenantName: string;
+  tenantSlug: string;
+  initialRoomName?: string;
 }) {
   const [messages, setMessages] = useState<Message[]>([
-    { id: "opener", role: "assistant", content: OPENERS[0] },
+    {
+      id: "opener",
+      role: "assistant",
+      content: initialRoomName
+        ? `You're asking about ${initialRoomName}. What would you like to know?`
+        : OPENERS[0],
+    },
   ]);
   const [prefs, setPrefs] = useState<Preferences>({});
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(
+    initialRoomName ? `Tell me more about ${initialRoomName}` : "",
+  );
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -93,9 +103,7 @@ export function ChatWindow({
             assistantText += payload.text as string;
             const snap = assistantText;
             setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId ? { ...m, content: snap } : m,
-              ),
+              prev.map((m) => (m.id === assistantId ? { ...m, content: snap } : m)),
             );
           } else if (payload.type === "preferences") {
             setPrefs(payload.preferences as Preferences);
@@ -114,9 +122,7 @@ export function ChatWindow({
           } else if (payload.type === "assistant_message") {
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === assistantId
-                  ? { ...m, content: payload.content, streaming: false }
-                  : m,
+                m.id === assistantId ? { ...m, content: payload.content, streaming: false } : m,
               ),
             );
           }
@@ -129,10 +135,7 @@ export function ChatWindow({
   return (
     <div className="flex flex-1 flex-col gap-3">
       <div className="flex-1 space-y-3 rounded-lg border border-border bg-background p-4 shadow-sm">
-        <div
-          ref={scrollRef}
-          className="h-[420px] overflow-y-auto pr-2 md:h-[500px]"
-        >
+        <div ref={scrollRef} className="h-[420px] overflow-y-auto pr-2 md:h-[500px]">
           {messages.map((m) => {
             if (m.role === "recommendations") {
               return (
@@ -147,6 +150,7 @@ export function ChatWindow({
                         rec={rec}
                         sessionId={sessionId}
                         sessionToken={sessionToken}
+                        tenantSlug={tenantSlug}
                       />
                     ))}
                   </div>
@@ -156,11 +160,7 @@ export function ChatWindow({
             return (
               <div
                 key={m.id}
-                className={
-                  m.role === "user"
-                    ? "mb-3 flex justify-end"
-                    : "mb-3 flex justify-start"
-                }
+                className={m.role === "user" ? "mb-3 flex justify-end" : "mb-3 flex justify-start"}
               >
                 <div
                   className={
@@ -205,9 +205,7 @@ export function ChatWindow({
         <AiDisclosure />
       </div>
 
-      {Object.keys(prefs).length > 0 && (
-        <PreferencesCard prefs={prefs} />
-      )}
+      {Object.keys(prefs).length > 0 && <PreferencesCard prefs={prefs} />}
     </div>
   );
 }
@@ -233,9 +231,9 @@ function AiDisclosure() {
 
   return (
     <p className="pt-2 text-center text-[11px] leading-relaxed text-muted-foreground">
-      You&apos;re chatting with an AI assistant, not a person. It can make mistakes — please
-      confirm anything important with the team. What you send is used to suggest rooms and is
-      shared with this property&apos;s staff. Don&apos;t include payment details or ID numbers.
+      You&apos;re chatting with an AI assistant, not a person. It can make mistakes — please confirm
+      anything important with the team. What you send is used to suggest rooms and is shared with
+      this property&apos;s staff. Don&apos;t include payment details or ID numbers.
       {privacyUrl ? (
         <>
           {" "}
@@ -266,10 +264,7 @@ function PreferencesCard({ prefs }: { prefs: Preferences }) {
       <div className="mb-1 font-medium text-foreground">What I&apos;ve heard so far</div>
       <div className="flex flex-wrap gap-2">
         {entries.map(([k, v]) => (
-          <span
-            key={k}
-            className="rounded-full border border-border bg-secondary px-2 py-0.5"
-          >
+          <span key={k} className="rounded-full border border-border bg-secondary px-2 py-0.5">
             {formatKey(k)}: {formatValue(v)}
           </span>
         ))}

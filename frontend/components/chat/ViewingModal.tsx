@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { RecommendationJson } from "@/lib/api";
-
 type Status = "idle" | "submitting" | "success" | "error";
+
+type ViewingRoom = {
+  room_id: string;
+  room_name: string;
+  property_name: string;
+};
 
 export function ViewingModal({
   sessionId,
@@ -13,7 +17,7 @@ export function ViewingModal({
 }: {
   sessionId: string;
   sessionToken: string;
-  room: RecommendationJson;
+  room: ViewingRoom;
   onClose: () => void;
 }) {
   const [status, setStatus] = useState<Status>("idle");
@@ -100,7 +104,7 @@ export function ViewingModal({
               onClick={onClose}
               className="mt-3 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
             >
-              Back to chat
+              Done
             </button>
           </div>
         ) : (

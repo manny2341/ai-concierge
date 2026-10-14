@@ -174,6 +174,33 @@ export type ChatSessionJson = {
   tenant_name: string;
 };
 
+export type PublicRoomJson = {
+  id: string;
+  property_id: string;
+  property_name: string;
+  property_city: string | null;
+  property_postcode: string | null;
+  property_description: string | null;
+  name: string;
+  room_type: string;
+  price_amount: string;
+  price_currency: string;
+  price_period: "week" | "month" | "night";
+  available_from: string | null;
+  available_until: string | null;
+  size_sqm: string | null;
+  floor: number | null;
+  description: string | null;
+  images: string[];
+  facility_labels: string[];
+};
+
+export type PublicRoomCatalogJson = {
+  tenant_slug: string;
+  tenant_name: string;
+  rooms: PublicRoomJson[];
+};
+
 export type ConversationJson = {
   id: string;
   tenant_id: string;

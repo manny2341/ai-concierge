@@ -1,6 +1,7 @@
 """Public chat endpoints. No user auth — a session token identifies the guest.
 
   POST /chat/session      body: {tenant_slug} → {session_id, session_token}
+  GET  /chat/catalog/{tenant_slug} → public available-room catalogue
   POST /chat/{sid}/message body: {content}, header X-Chat-Session-Token
      → text/event-stream of {"type": ..., ...} events.
 
@@ -12,12 +13,18 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator
+from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, status
 from fastapi.responses import StreamingResponse
+from sqlalchemy import select, text
 
+from app.db.models import Facility, Property, Room, RoomFacility, Tenant
+from app.db.session import AsyncSessionLocal
 from app.schemas.chat import ChatSessionCreate, ChatSessionResponse, MessageIn
+from app.schemas.public_catalog import PublicRoomCatalogRead, PublicRoomRead
 from app.services import chat as chat_service
+from app.services.storage import get_storage
 from app.services.usage import (
     LLMBudgetExceededError,
     LLMDisabledError,
@@ -25,6 +32,87 @@ from app.services.usage import (
 )
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+
+
+@router.get("/catalog/{tenant_slug}", response_model=PublicRoomCatalogRead)
+async def get_public_room_catalog(tenant_slug: str) -> PublicRoomCatalogRead:
+    """Return the available rooms a guest may safely browse without signing in."""
+    async with AsyncSessionLocal() as session:
+        tenant = (
+            (
+                await session.execute(
+                    select(Tenant.id, Tenant.slug, Tenant.name).where(
+                        Tenant.slug == tenant_slug,
+                        Tenant.deleted_at.is_(None),
+                    )
+                )
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if tenant is None:
+            raise HTTPException(status_code=404, detail="tenant not found")
+
+        await session.execute(
+            text("SELECT set_config('app.current_tenant_id', :setting_value, true)"),
+            {"setting_value": str(tenant["id"])},
+        )
+        room_rows = (
+            await session.execute(
+                select(Room, Property)
+                .join(Property, Property.id == Room.property_id)
+                .where(
+                    Room.is_available.is_(True),
+                    Room.deleted_at.is_(None),
+                    Property.deleted_at.is_(None),
+                )
+                .order_by(Property.name, Room.price_amount, Room.name)
+            )
+        ).all()
+
+        room_ids = [room.id for room, _property in room_rows]
+        labels_by_room: dict[UUID, list[str]] = {room_id: [] for room_id in room_ids}
+        if room_ids:
+            facility_rows = (
+                await session.execute(
+                    select(RoomFacility.room_id, Facility.label)
+                    .join(Facility, Facility.id == RoomFacility.facility_id)
+                    .where(RoomFacility.room_id.in_(room_ids))
+                    .order_by(Facility.label)
+                )
+            ).all()
+            for room_id, label in facility_rows:
+                labels_by_room[room_id].append(label)
+
+    storage = get_storage()
+    rooms = [
+        PublicRoomRead(
+            id=room.id,
+            property_id=property_.id,
+            property_name=property_.name,
+            property_city=property_.city,
+            property_postcode=property_.postcode,
+            property_description=property_.description,
+            name=room.name,
+            room_type=room.room_type,
+            price_amount=room.price_amount,
+            price_currency=room.price_currency,
+            price_period=room.price_period,
+            available_from=room.available_from,
+            available_until=room.available_until,
+            size_sqm=room.size_sqm,
+            floor=room.floor,
+            description=room.description,
+            images=[storage.read_url(url) for url in (room.images or [])],
+            facility_labels=labels_by_room[room.id],
+        )
+        for room, property_ in room_rows
+    ]
+    return PublicRoomCatalogRead(
+        tenant_slug=str(tenant["slug"]),
+        tenant_name=str(tenant["name"]),
+        rooms=rooms,
+    )
 
 
 @router.post("/session", response_model=ChatSessionResponse, status_code=status.HTTP_201_CREATED)

@@ -144,6 +144,87 @@ async def test_session_endpoint_rejects_unknown_tenant(client: AsyncClient) -> N
     assert r.status_code == 404
 
 
+async def test_public_room_catalog_is_available_and_tenant_scoped(client: AsyncClient) -> None:
+    token, slug = await _signup(client, "catalog@example.com", "Catalog Co")
+    other_token, _other_slug = await _signup(client, "catalog-other@example.com", "Other Co")
+
+    prop = (
+        await client.post(
+            "/api/v1/properties",
+            json={
+                "name": "Catalog House",
+                "type": "student",
+                "city": "Leeds",
+                "postcode": "LS1 1AA",
+                "description": "A central student residence.",
+            },
+            headers=_hdr(token),
+        )
+    ).json()
+    facilities = (await client.get("/api/v1/facilities", headers=_hdr(token))).json()
+    wifi = next(f for f in facilities if f["key"] == "wifi")
+
+    available = (
+        await client.post(
+            f"/api/v1/properties/{prop['id']}/rooms",
+            json={
+                "name": "City Studio",
+                "room_type": "studio",
+                "price_amount": "189.00",
+                "price_period": "week",
+                "size_sqm": "19.5",
+                "facility_ids": [wifi["id"]],
+            },
+            headers=_hdr(token),
+        )
+    ).json()
+    await client.post(
+        f"/api/v1/properties/{prop['id']}/rooms",
+        json={
+            "name": "Unavailable Room",
+            "room_type": "single",
+            "price_amount": "99.00",
+            "price_period": "week",
+            "is_available": False,
+        },
+        headers=_hdr(token),
+    )
+
+    other_prop = (
+        await client.post(
+            "/api/v1/properties",
+            json={"name": "Private Other House", "type": "student"},
+            headers=_hdr(other_token),
+        )
+    ).json()
+    await client.post(
+        f"/api/v1/properties/{other_prop['id']}/rooms",
+        json={
+            "name": "Other Tenant Room",
+            "room_type": "studio",
+            "price_amount": "299.00",
+            "price_period": "week",
+        },
+        headers=_hdr(other_token),
+    )
+
+    response = await client.get(f"/api/v1/chat/catalog/{slug}")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["tenant_name"] == "Catalog Co"
+    assert body["tenant_slug"] == slug
+    assert [room["id"] for room in body["rooms"]] == [available["id"]]
+    assert body["rooms"][0]["property_name"] == "Catalog House"
+    assert body["rooms"][0]["property_city"] == "Leeds"
+    assert body["rooms"][0]["facility_labels"] == ["Wi-Fi"]
+    assert "tenant_id" not in body["rooms"][0]
+
+
+async def test_public_room_catalog_rejects_unknown_tenant(client: AsyncClient) -> None:
+    response = await client.get("/api/v1/chat/catalog/does-not-exist")
+    assert response.status_code == 404
+
+
 async def test_message_endpoint_requires_valid_token(client: AsyncClient) -> None:
     _tok, slug = await _signup(client, "tokentest@example.com", "Token Co")
     session = (await client.post("/api/v1/chat/session", json={"tenant_slug": slug})).json()
