@@ -54,8 +54,14 @@ class Overview:
     conversations: int
     conversations_last_7d: int
     recommendations: int
+    viewings_total: int
     viewings_pending: int
     viewings_confirmed: int
+    human_handoffs_total: int
+    human_handoffs_pending: int
+    viewing_request_rate: float
+    viewing_confirmation_rate: float
+    avg_first_response_seconds: float | None
     avg_recommendation_score: float | None
     funnel: list[FunnelStage] = field(default_factory=list)
     daily: list[SeriesPoint] = field(default_factory=list)
@@ -79,7 +85,38 @@ async def get_overview(db: AsyncSession, tenant_id: UUID) -> Overview:
         db, "SELECT COUNT(*) FROM viewing_requests WHERE status = 'pending'"
     )
     viewings_confirmed = await _scalar(
-        db, "SELECT COUNT(*) FROM viewing_requests WHERE status = 'confirmed'"
+        db,
+        "SELECT COUNT(*) FROM viewing_requests "
+        "WHERE status IN ('confirmed', 'completed', 'no_show')",
+    )
+    handoffs_total = await _scalar(
+        db,
+        "SELECT COUNT(*) FROM conversations WHERE metadata ? 'handoff_requested_at'",
+    )
+    handoffs_pending = await _scalar(
+        db, "SELECT COUNT(*) FROM conversations WHERE status = 'needs_attention'"
+    )
+    avg_first_response = await _scalar(
+        db,
+        """
+        WITH first_guest_message AS (
+            SELECT DISTINCT ON (conversation_id) conversation_id, created_at
+            FROM messages
+            WHERE role = 'user'
+            ORDER BY conversation_id, created_at
+        )
+        SELECT AVG(EXTRACT(EPOCH FROM (reply.created_at - guest.created_at)))
+        FROM first_guest_message guest
+        JOIN LATERAL (
+            SELECT created_at
+            FROM messages assistant
+            WHERE assistant.conversation_id = guest.conversation_id
+              AND assistant.role = 'assistant'
+              AND assistant.created_at >= guest.created_at
+            ORDER BY assistant.created_at
+            LIMIT 1
+        ) reply ON TRUE
+        """,
     )
     avg_score = await _scalar(db, "SELECT AVG(score) FROM recommendations")
     avg_score_f = float(avg_score) if isinstance(avg_score, Decimal) else avg_score
@@ -90,6 +127,10 @@ async def get_overview(db: AsyncSession, tenant_id: UUID) -> Overview:
         "SELECT COUNT(DISTINCT conversation_id) FROM recommendations",
     )
     viewings_total = await _scalar(db, "SELECT COUNT(*) FROM viewing_requests")
+    conversations_n = int(total_convs or 0)
+    viewings_n = int(viewings_total or 0)
+    request_rate = (viewings_n / conversations_n * 100) if conversations_n else 0.0
+    confirmation_rate = (int(viewings_confirmed or 0) / viewings_n * 100) if viewings_n else 0.0
 
     funnel = [
         FunnelStage(label="Chats", count=int(total_convs or 0)),
@@ -155,8 +196,16 @@ async def get_overview(db: AsyncSession, tenant_id: UUID) -> Overview:
         conversations=int(total_convs or 0),
         conversations_last_7d=int(convs_7d or 0),
         recommendations=int(total_recs or 0),
+        viewings_total=viewings_n,
         viewings_pending=int(viewings_pending or 0),
         viewings_confirmed=int(viewings_confirmed or 0),
+        human_handoffs_total=int(handoffs_total or 0),
+        human_handoffs_pending=int(handoffs_pending or 0),
+        viewing_request_rate=request_rate,
+        viewing_confirmation_rate=confirmation_rate,
+        avg_first_response_seconds=(
+            float(avg_first_response) if avg_first_response is not None else None
+        ),
         avg_recommendation_score=avg_score_f,
         funnel=funnel,
         daily=daily,

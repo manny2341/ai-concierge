@@ -350,7 +350,7 @@ async def resolve_session(session_token: str) -> tuple[UUID, UUID] | None:
                     text(
                         "SELECT id, tenant_id FROM conversations "
                         "WHERE session_token = :t "
-                        "  AND status = 'active'"
+                        "  AND status IN ('active', 'needs_attention')"
                     ),
                     {"t": session_token},
                 )

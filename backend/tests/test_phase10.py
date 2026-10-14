@@ -89,7 +89,13 @@ async def test_analytics_overview_empty(client: AsyncClient) -> None:
     assert r.status_code == 200
     body = r.json()
     assert body["conversations"] == 0
+    assert body["viewings_total"] == 0
     assert body["viewings_pending"] == 0
+    assert body["human_handoffs_total"] == 0
+    assert body["human_handoffs_pending"] == 0
+    assert body["viewing_request_rate"] == 0
+    assert body["viewing_confirmation_rate"] == 0
+    assert body["avg_first_response_seconds"] is None
     assert body["avg_recommendation_score"] is None
     assert isinstance(body["funnel"], list) and len(body["funnel"]) == 4
     assert len(body["daily"]) == 14  # last 14 days
@@ -143,7 +149,17 @@ async def test_analytics_after_activity(client: AsyncClient) -> None:
     labels_to_counts = {stage["label"]: stage["count"] for stage in body["funnel"]}
     assert labels_to_counts["Chats"] == 1
     assert labels_to_counts["Viewings requested"] == 1
+    assert body["viewings_total"] == 1
     assert body["viewings_pending"] == 1
+    assert body["viewing_request_rate"] == 100
+    assert body["viewing_confirmation_rate"] == 0
+    assert body["avg_first_response_seconds"] is not None
+
+    report = await client.get("/api/v1/analytics/pilot-report.csv", headers=_h(tok))
+    assert report.status_code == 200
+    assert report.headers["content-type"].startswith("text/csv")
+    assert "Viewing request rate (%)" in report.text
+    assert "guest_email" not in report.text
 
 
 # ─── GDPR ────────────────────────────────────────────────────────────────────

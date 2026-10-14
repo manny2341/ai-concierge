@@ -10,8 +10,9 @@ depend on the service.
 This covers *readiness* — what must change in the code and config before that provisioning
 is safe to point real users at.
 
-**Current critical path:** real LLM + embeddings → re-embed data → end-to-end guest
-journey → Stripe + quota enforcement → legal and operational sign-off.
+**Current critical path:** real LLM + embeddings → re-embed data → real-email viewing
+test → Stripe + plan enforcement → first authorised pilot → legal and operational
+sign-off. The guest human-handoff path, staff calendar export, and pilot metrics are built.
 
 ---
 
@@ -319,6 +320,22 @@ run today means "the harness works".
       beside them once a key exists; `scoring.py` is shaped so one drops in without
       touching the runner.
 
+### 3.3 Human handoff, calendar workflow, and pilot evidence · ✅ DONE 2026-10-14
+
+- [x] Guests can choose **Talk to a person** from the chat, provide contact details,
+      and leave context for staff. The escalation is committed before email is attempted,
+      so an email-provider outage cannot lose the request.
+- [x] Human requests are pinned at the top of the conversation inbox, expose the
+      encrypted guest contact details only to the tenant, and can be resolved or reopened.
+      Repeated guest submissions are idempotent and do not duplicate staff notifications.
+- [x] Confirmed viewings have a staff **Add to calendar** download using a vendor-neutral
+      ICS file, plus completed and no-show outcomes for an honest conversion funnel.
+- [x] Analytics now show viewing request rate, confirmation rate, first-response time,
+      and pending human replies. A downloadable CSV pilot report excludes guest PII and
+      deliberately avoids estimated savings or unsupported marketing claims.
+- [x] Regression coverage includes tenant isolation, email-outage persistence,
+      idempotency, workflow outcomes, calendar access, and the no-PII report.
+
 ---
 
 ## Stage 4 — Re-validate quality against real providers (1 day)
@@ -448,41 +465,53 @@ beyond the code.
 
 ## Summary of true blockers
 
-Everything buildable without credentials is done. What remains is provisioning,
-money and signatures — and one judgement call.
+The app is deployed and the remaining product workflows that do not require provider
+credentials are built. What remains needs owner credentials, external coordination,
+money, or legal decisions.
 
-### Needs your credentials
+### Left for the owner (items 1–3 by request)
 
-1. **No provider has ever been called.** No real LLM reply, no real embedding, no
-   email delivered, no object in a bucket. Every fallback works, which is exactly
-   what makes this dangerous: the app looks healthy while measuring nothing.
-2. **Nothing is deployed.** Staging does not exist. `deploy.yml` is now correct but
-   has never run against a real target.
-3. **Recommendation quality is still unmeasured against real embeddings** — though
-   scoring is attribute-based, so what real embeddings change is retrieval, which
-   the Stage 3.2 evals measure.
+1. **Enable and quality-test Anthropic/OpenAI.** Set both keys, apply an Anthropic
+   spend cap, re-embed existing documents, run the eval workflow, and complete a real
+   multi-turn guest conversation. Until then, production answer and retrieval quality
+   are unmeasured.
+2. **Finish Stripe.** Configure the live products/prices and webhook secret, exercise
+   checkout and the customer portal, and verify the selected plan actually enforces its
+   intended limits before accepting payment.
+3. **Complete the real-email viewing test.** Request, confirm, receive, and open one
+   viewing email and its ICS attachment on a real mailbox. The persistence and failure
+   paths are tested; delivery still needs this human proof.
+
+### Needs external coordination
+
+4. **Recruit and authorise one pilot tenant.** The product can now record handoffs,
+   viewing outcomes, conversion rates, and a no-PII pilot report, but evidence cannot be
+   manufactured without real authorised usage.
+5. **Complete legal and operational sign-off.** Get the legal drafts reviewed, sign a
+   DPA before processing real guest data, choose the guest retention limit, configure
+   uptime alerts, and define the pilot support promise.
 
 ### Needs your decisions
 
-4. **`LLM_MONTHLY_TOKEN_CAP` defaults to 0 — unlimited.** Right for dev, wrong for
+6. **`LLM_MONTHLY_TOKEN_CAP` defaults to 0 — unlimited.** Right for dev, wrong for
    a pilot. Pick a number.
-5. **Guests have no outer retention limit** (`legal/retention.md`). Deliberate, and
+7. **Guests have no outer retention limit** (`legal/retention.md`). Deliberate, and
    the item most likely to change after legal review.
-6. **The legal drafts are unreviewed.** A DPA must be signed before real guest data
+8. **The legal drafts are unreviewed.** A DPA must be signed before real guest data
    is processed.
 
 ### Needs money
 
-7. **GitHub Pro**, for the two protections that are currently declared but not
+9. **GitHub Pro**, for the two protections that are currently declared but not
    enforced: branch protection on `main`, and the production deploy approval.
 
 ### Still unbuilt, deliberately
 
-8. **Presigned direct-browser upload** — uploads stream through the API, which is
+10. **Presigned direct-browser upload** — uploads stream through the API, which is
    correct but means large files cross the backend twice. Changes the frontend
    contract, so it is its own task.
-9. **An LLM-judge eval scorer** — the current ones are lexical and cannot tell a
+11. **An LLM-judge eval scorer** — the current ones are lexical and cannot tell a
    grounded paraphrase from a lucky word match. `scoring.py` is shaped for one.
-10. **Per-tenant embed domain allowlisting** — `frame-ancestors *` lets any site
+12. **Per-tenant embed domain allowlisting** — `frame-ancestors *` lets any site
     embed the public chat, as Intercom and Drift do. Tightening it needs a domain
     field per tenant first.

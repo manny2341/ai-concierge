@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
 
 class ChatSessionCreate(BaseModel):
@@ -18,6 +18,21 @@ class ChatSessionResponse(BaseModel):
 
 class MessageIn(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
+
+
+class HumanHandoffCreate(BaseModel):
+    """Contact details supplied when a guest asks for a person."""
+
+    guest_email: EmailStr
+    guest_name: str | None = Field(default=None, max_length=255)
+    guest_phone: str | None = Field(default=None, max_length=32)
+    message: str | None = Field(default=None, max_length=1000)
+
+
+class HumanHandoffResponse(BaseModel):
+    accepted: bool = True
+    already_requested: bool = False
+    message: str
 
 
 class MessageRead(BaseModel):
@@ -43,3 +58,16 @@ class ConversationRead(BaseModel):
 
 class ConversationDetail(ConversationRead):
     messages: list[MessageRead]
+    guest_email: str | None = None
+    guest_name: str | None = None
+    guest_phone: str | None = None
+
+
+class ConversationStatusUpdate(BaseModel):
+    status: str = Field(pattern="^(active|resolved)$")
+
+
+class ConversationStatusRead(BaseModel):
+    id: UUID
+    status: str
+    ended_at: datetime | None

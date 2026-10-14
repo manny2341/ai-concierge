@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { HumanHandoffModal } from "@/components/chat/HumanHandoffModal";
 import type { RecommendationJson } from "@/lib/api";
 import { RoomCard } from "@/components/chat/RoomCard";
 
@@ -40,6 +41,7 @@ export function ChatWindow({
     initialRoomName ? `Tell me more about ${initialRoomName}` : "",
   );
   const [busy, setBusy] = useState(false);
+  const [handoffOpen, setHandoffOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -202,10 +204,29 @@ export function ChatWindow({
           </button>
         </form>
 
+        <div className="flex items-center justify-between gap-3 pt-1 text-xs text-muted-foreground">
+          <span>Need help from the property team?</span>
+          <button
+            type="button"
+            onClick={() => setHandoffOpen(true)}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Talk to a person
+          </button>
+        </div>
+
         <AiDisclosure />
       </div>
 
       {Object.keys(prefs).length > 0 && <PreferencesCard prefs={prefs} />}
+      {handoffOpen ? (
+        <HumanHandoffModal
+          sessionId={sessionId}
+          sessionToken={sessionToken}
+          tenantName={tenantName}
+          onClose={() => setHandoffOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

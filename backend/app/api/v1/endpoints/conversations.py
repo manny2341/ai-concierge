@@ -2,15 +2,24 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.deps import TenantContext, get_db_tenant_scoped, require_tenant
-from app.db.models import Conversation, Message
-from app.schemas.chat import ConversationDetail, ConversationRead, MessageRead
+from app.auth.deps import TenantContext, get_db_tenant_scoped, require_role, require_tenant
+from app.db.models import Conversation, Guest, Message
+from app.schemas.chat import (
+    ConversationDetail,
+    ConversationRead,
+    ConversationStatusRead,
+    ConversationStatusUpdate,
+    MessageRead,
+)
+from app.services.audit import write_audit
+from app.services.crypto import decrypt_for_tenant
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -39,7 +48,10 @@ async def list_conversations(
         select(Conversation, func.count(Message.id).label("message_count"))
         .outerjoin(Message, Message.conversation_id == Conversation.id)
         .group_by(Conversation.id)
-        .order_by(Conversation.started_at.desc())
+        .order_by(
+            case((Conversation.status == "needs_attention", 0), else_=1),
+            Conversation.started_at.desc(),
+        )
         .limit(limit)
     )
     rows = (await db.execute(stmt)).all()
@@ -70,6 +82,30 @@ async def get_conversation(
         .all()
     )
 
+    guest_email = None
+    guest_name = None
+    guest_phone = None
+    if conv.guest_id:
+        guest = (
+            await db.execute(select(Guest).where(Guest.id == conv.guest_id))
+        ).scalar_one_or_none()
+        if guest is not None:
+            guest_name = guest.name
+            if guest.email_encrypted:
+                guest_email = await decrypt_for_tenant(
+                    db,
+                    ctx.tenant_id,
+                    bytes(guest.email_encrypted),
+                    aad=b"guest.email",
+                )
+            if guest.phone_encrypted:
+                guest_phone = await decrypt_for_tenant(
+                    db,
+                    ctx.tenant_id,
+                    bytes(guest.phone_encrypted),
+                    aad=b"guest.phone",
+                )
+
     return ConversationDetail(
         id=conv.id,
         tenant_id=conv.tenant_id,
@@ -80,6 +116,9 @@ async def get_conversation(
         preferences=conv.preferences or {},
         summary=conv.summary,
         message_count=len(msgs),
+        guest_email=guest_email,
+        guest_name=guest_name,
+        guest_phone=guest_phone,
         messages=[
             MessageRead(
                 id=m.id,
@@ -92,3 +131,32 @@ async def get_conversation(
             for m in msgs
         ],
     )
+
+
+@router.patch("/{conversation_id}", response_model=ConversationStatusRead)
+async def update_conversation_status(
+    conversation_id: UUID,
+    body: ConversationStatusUpdate,
+    ctx: TenantContext = Depends(require_role("owner", "manager")),
+    db: AsyncSession = Depends(get_db_tenant_scoped),
+) -> ConversationStatusRead:
+    conv = (
+        await db.execute(select(Conversation).where(Conversation.id == conversation_id))
+    ).scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=404, detail="conversation not found")
+
+    previous = conv.status
+    conv.status = body.status
+    conv.ended_at = datetime.now(tz=UTC) if body.status == "resolved" else None
+    await write_audit(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user.id,
+        action=f"conversation.{body.status}",
+        entity_type="conversation",
+        entity_id=conversation_id,
+        diff={"status": {"from": previous, "to": body.status}},
+    )
+    await db.commit()
+    return ConversationStatusRead(id=conv.id, status=conv.status, ended_at=conv.ended_at)

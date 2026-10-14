@@ -27,8 +27,14 @@ class AnalyticsOverviewRead(BaseModel):
     conversations: int
     conversations_last_7d: int
     recommendations: int
+    viewings_total: int
     viewings_pending: int
     viewings_confirmed: int
+    human_handoffs_total: int
+    human_handoffs_pending: int
+    viewing_request_rate: float
+    viewing_confirmation_rate: float
+    avg_first_response_seconds: float | None
     avg_recommendation_score: float | None
     funnel: list[FunnelStageRead]
     daily: list[SeriesPointRead]

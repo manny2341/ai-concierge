@@ -5,6 +5,8 @@ Two flows:
     → notify the workspace's owners/managers.
   * Manager confirms (or declines) → update status → email the guest, with an
     ICS attachment on confirmation.
+  * Guest asks for a person → persist a dashboard escalation first, then notify
+    the workspace. Email delivery is deliberately not the source of truth.
 
 PII at rest: guest email + phone are AES-GCM encrypted with the tenant's DEK
 (see ``app.services.crypto``). Rows written before Phase 10's cutover are
@@ -62,6 +64,26 @@ async def _upsert_guest(
         .one_or_none()
     )
     if existing:
+        phone_ct = (
+            await encrypt_for_tenant(session, tenant_id, phone, aad=b"guest.phone")
+            if phone
+            else None
+        )
+        if name or phone_ct:
+            await session.execute(
+                text(
+                    "UPDATE guests SET "
+                    "name = COALESCE(:name, name), "
+                    "phone_encrypted = COALESCE(:phone, phone_encrypted), "
+                    "updated_at = now() "
+                    "WHERE id = :id"
+                ),
+                {
+                    "name": name,
+                    "phone": phone_ct,
+                    "id": str(existing["id"]),
+                },
+            )
         return UUID(str(existing["id"]))
 
     guest_id = uuid4()
@@ -218,6 +240,100 @@ async def create_viewing_request(
             notification_type="viewing.requested.staff",
         )
     return viewing_id
+
+
+async def create_human_handoff(
+    *,
+    tenant_id: UUID,
+    conversation_id: UUID,
+    guest_email: str,
+    guest_name: str | None,
+    guest_phone: str | None,
+    message: str | None,
+) -> bool:
+    """Persist and notify a human-handoff request.
+
+    Returns ``True`` when this call created a new escalation. Repeated submits
+    while the conversation is already waiting for staff are idempotent, which
+    prevents double-clicks from generating duplicate notifications.
+    """
+
+    async with AsyncSessionLocal() as session:
+        await _set_tenant(session, tenant_id)
+        conversation = (
+            (
+                await session.execute(
+                    text(
+                        "SELECT status FROM conversations "
+                        "WHERE id = :id AND tenant_id = :tenant_id FOR UPDATE"
+                    ),
+                    {"id": str(conversation_id), "tenant_id": str(tenant_id)},
+                )
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if conversation is None:
+            raise ValueError("conversation not found")
+        if conversation["status"] == "needs_attention":
+            return False
+
+        guest_id = await _upsert_guest(
+            session,
+            tenant_id=tenant_id,
+            email=guest_email,
+            name=guest_name,
+            phone=guest_phone,
+        )
+        await session.execute(
+            text(
+                "UPDATE conversations "
+                "SET guest_id = :guest_id, status = 'needs_attention', ended_at = NULL, "
+                "metadata = COALESCE(metadata, '{}'::jsonb) || "
+                "jsonb_build_object('handoff_requested_at', to_jsonb(now())) "
+                "WHERE id = :id"
+            ),
+            {"guest_id": str(guest_id), "id": str(conversation_id)},
+        )
+        if message:
+            await session.execute(
+                text(
+                    "INSERT INTO messages "
+                    "(id, tenant_id, conversation_id, role, content) "
+                    "VALUES (:id, :tenant_id, :conversation_id, 'system', :content)"
+                ),
+                {
+                    "id": str(uuid4()),
+                    "tenant_id": str(tenant_id),
+                    "conversation_id": str(conversation_id),
+                    "content": f"Guest requested a human reply: {message}",
+                },
+            )
+        await session.commit()
+
+    to_addrs = await _members_to_notify(tenant_id)
+    if to_addrs:
+        tenant_name = await _tenant_name(tenant_id)
+        body = (
+            "A guest has asked to speak with a person. The request is saved in your "
+            "conversation inbox even if this notification is delayed.\n\n"
+            f"Guest: {guest_name or '(no name)'} · {guest_email}"
+            f"{(' · ' + guest_phone) if guest_phone else ''}\n"
+            + (f"Message: {message}\n" if message else "")
+            + "\nOpen the dashboard conversation inbox to reply and mark it resolved."
+        )
+        settings = get_settings()
+        await send_email_safely(
+            EmailMessage(
+                to=to_addrs,
+                subject=f"[{tenant_name}] Guest needs a human reply",
+                text_body=body,
+                from_addr=settings.email_from,
+                reply_to=guest_email,
+            ),
+            notification_type="conversation.handoff.staff",
+        )
+    return True
 
 
 async def update_viewing_status(

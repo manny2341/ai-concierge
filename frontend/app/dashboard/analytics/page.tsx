@@ -18,11 +18,19 @@ export default async function AnalyticsPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Analytics</h1>
-        <p className="text-sm text-muted-foreground">
-          Live counters across chats, recommendations, and viewings for this workspace.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Analytics</h1>
+          <p className="text-sm text-muted-foreground">
+            Live counters across chats, recommendations, and viewings for this workspace.
+          </p>
+        </div>
+        <a
+          href="/dashboard/analytics/pilot-report"
+          className="inline-flex h-10 items-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-secondary"
+        >
+          Download pilot report
+        </a>
       </div>
 
       <section className="grid gap-3 md:grid-cols-4">
@@ -50,6 +58,38 @@ export default async function AnalyticsPage() {
           }
           sub="across all recommendations"
         />
+      </section>
+
+      <section className="rounded-lg border border-border bg-background p-6">
+        <div className="mb-4">
+          <h2 className="font-semibold">Pilot scorecard</h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Factual workspace results you can use in a pilot review. Rates are calculated from
+            recorded conversations and viewing outcomes—no estimated savings or marketing claims.
+          </p>
+        </div>
+        <div className="grid gap-3 md:grid-cols-4">
+          <StatCard
+            label="Viewing request rate"
+            value={`${overview.viewing_request_rate.toFixed(1)}%`}
+            sub={`${overview.viewings_total} requests from ${overview.conversations} chats`}
+          />
+          <StatCard
+            label="Viewing confirmation rate"
+            value={`${overview.viewing_confirmation_rate.toFixed(1)}%`}
+            sub="confirmed requests, including completed and no-shows"
+          />
+          <StatCard
+            label="First AI response"
+            value={formatDuration(overview.avg_first_response_seconds)}
+            sub="average recorded response time"
+          />
+          <StatCard
+            label="Human replies waiting"
+            value={overview.human_handoffs_pending}
+            sub={`${overview.human_handoffs_total} requested in total`}
+          />
+        </div>
       </section>
 
       {usage ? (
@@ -150,6 +190,13 @@ function StatCard({ label, value, sub }: { label: string; value: string | number
       {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
+}
+
+function formatDuration(seconds: number | null): string {
+  if (seconds == null) return "—";
+  if (seconds < 1) return "<1 sec";
+  if (seconds < 60) return `${seconds.toFixed(1)} sec`;
+  return `${(seconds / 60).toFixed(1)} min`;
 }
 
 function ListCard({

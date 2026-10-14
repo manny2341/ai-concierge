@@ -7,11 +7,12 @@ Hosted authentication, private R2 storage, email delivery, and Sentry monitoring
 are configured. Anthropic/OpenAI quality validation and Stripe checkout are still
 required before accepting paying customers.
 
-All ten roadmap phases are built — 158 backend tests and 28 frontend tests pass
-in CI. The main gap to a live pilot is provider validation and commercial
-hardening: without Anthropic/OpenAI keys, the deployed app uses a deterministic
-mock LLM and a hash-based fake embedder, so retrieval and reply quality remain
-unmeasured.
+All ten roadmap phases are built — 170 backend tests and 28 frontend tests pass.
+Guests can request a human follow-up, staff get a durable priority inbox, confirmed
+viewings export to any calendar, and the dashboard provides a no-PII pilot report.
+The main gap to a live pilot is provider validation and commercial hardening:
+without Anthropic/OpenAI keys, the deployed app uses a deterministic mock LLM and
+a hash-based fake embedder, so retrieval and reply quality remain unmeasured.
 
 See [`docs/go-live.md`](docs/go-live.md) for exactly what remains, what is
 already done, and which items need credentials only the owner can supply.

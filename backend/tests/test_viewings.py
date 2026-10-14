@@ -131,6 +131,28 @@ async def test_full_viewing_flow(client: AsyncClient) -> None:
     assert "Room 204" in ics_text
     assert "12 High Street" in ics_text
 
+    # Staff can add the same confirmed appointment to any calendar without a
+    # Google or Microsoft OAuth setup.
+    calendar = await client.get(
+        f"/api/v1/viewings/{viewing['id']}/calendar.ics",
+        headers=_h(owner_token),
+    )
+    assert calendar.status_code == 200, calendar.text
+    assert calendar.headers["content-type"].startswith("text/calendar")
+    assert "attachment" in calendar.headers["content-disposition"]
+    assert "Room 204" in calendar.text
+    assert "12 High Street" in calendar.text
+
+    completed = await client.patch(
+        f"/api/v1/viewings/{viewing['id']}",
+        json={"status": "completed"},
+        headers=_h(owner_token),
+    )
+    assert completed.status_code == 200
+    overview = (await client.get("/api/v1/analytics/overview", headers=_h(owner_token))).json()
+    assert overview["viewings_confirmed"] == 1
+    assert overview["viewing_confirmation_rate"] == 100
+
 
 async def test_decline_flow_sends_apology_no_ics(client: AsyncClient) -> None:
     owner_token, slug = await _signup(client)
@@ -162,6 +184,12 @@ async def test_decline_flow_sends_apology_no_ics(client: AsyncClient) -> None:
     mail = outbox[-1]
     assert mail.to == ["decline@example.com"]
     assert not mail.attachments, "no ICS on decline"
+
+    calendar = await client.get(
+        f"/api/v1/viewings/{viewing_id}/calendar.ics",
+        headers=_h(owner_token),
+    )
+    assert calendar.status_code == 409
 
 
 async def test_email_outage_does_not_fail_persisted_viewing(

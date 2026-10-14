@@ -225,6 +225,9 @@ export type ChatMessageJson = {
 
 export type ConversationDetailJson = ConversationJson & {
   messages: ChatMessageJson[];
+  guest_email: string | null;
+  guest_name: string | null;
+  guest_phone: string | null;
 };
 
 export type ScoreBreakdownJson = {
@@ -284,8 +287,14 @@ export type AnalyticsOverviewJson = {
   conversations: number;
   conversations_last_7d: number;
   recommendations: number;
+  viewings_total: number;
   viewings_pending: number;
   viewings_confirmed: number;
+  human_handoffs_total: number;
+  human_handoffs_pending: number;
+  viewing_request_rate: number;
+  viewing_confirmation_rate: number;
+  avg_first_response_seconds: number | null;
   avg_recommendation_score: number | null;
   funnel: { label: string; count: number }[];
   daily: { date: string; count: number }[];

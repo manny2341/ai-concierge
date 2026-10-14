@@ -497,6 +497,23 @@ export async function updateViewingStatusAction(
     body: JSON.stringify({ status: newStatus }),
   }).catch(() => null);
   revalidatePath("/dashboard/viewings");
+  revalidatePath("/dashboard/analytics");
+}
+
+export async function updateConversationStatusAction(
+  conversationId: string,
+  newStatus: "active" | "resolved",
+): Promise<void> {
+  const session = await readSession();
+  if (!session) return;
+  await apiFetch(`/conversations/${conversationId}`, {
+    method: "PATCH",
+    token: session.token,
+    body: JSON.stringify({ status: newStatus }),
+  }).catch(() => null);
+  revalidatePath("/dashboard/conversations");
+  revalidatePath(`/dashboard/conversations/${conversationId}`);
+  revalidatePath("/dashboard/analytics");
 }
 
 /* ─── Scoring config ─────────────────────────────────────────────────────── */

@@ -30,7 +30,7 @@ export default async function ViewingsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Viewings</h1>
         <p className="text-sm text-muted-foreground">
-          Confirm or decline viewing requests submitted from the concierge chat.
+          Confirm guest requests, add appointments to your calendar, and record the outcome.
         </p>
       </div>
 

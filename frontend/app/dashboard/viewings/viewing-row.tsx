@@ -24,9 +24,7 @@ export function ViewingRow({ viewing }: { viewing: ViewingJson }) {
           <div className="flex items-center gap-2">
             <span className="font-semibold">{viewing.room_name}</span>
             <span className="text-sm text-muted-foreground">at {viewing.property_name}</span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[viewing.status]}`}
-            >
+            <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[viewing.status]}`}>
               {viewing.status.replace("_", " ")}
             </span>
           </div>
@@ -60,7 +58,7 @@ export function ViewingRow({ viewing }: { viewing: ViewingJson }) {
           )}
         </div>
 
-        {viewing.status === "pending" && (
+        {viewing.status === "pending" ? (
           <div className="flex flex-col gap-2">
             <button
               type="button"
@@ -88,7 +86,41 @@ export function ViewingRow({ viewing }: { viewing: ViewingJson }) {
               Decline
             </button>
           </div>
-        )}
+        ) : viewing.status === "confirmed" ? (
+          <div className="flex min-w-32 flex-col gap-2">
+            <a
+              href={`/dashboard/viewings/${viewing.id}/calendar`}
+              className="rounded-md border border-border px-3 py-1.5 text-center text-xs font-medium hover:bg-secondary"
+            >
+              Add to calendar
+            </a>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                start(() => {
+                  void updateViewingStatusAction(viewing.id, "completed");
+                })
+              }
+              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              Mark completed
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                if (!confirm("Mark this viewing as a no-show?")) return;
+                start(() => {
+                  void updateViewingStatusAction(viewing.id, "no_show");
+                });
+              }}
+              className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary disabled:opacity-50"
+            >
+              Mark no-show
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );
