@@ -20,7 +20,10 @@ export function LoginForm({
       subtitle="Welcome back to your AI concierge dashboard."
       footer={
         <>
-          Don&apos;t have an account? <Link href="/signup" className="underline">Sign up</Link>
+          Don&apos;t have an account?{" "}
+          <Link href="/signup" className="underline">
+            Sign up
+          </Link>
         </>
       }
     >
@@ -28,6 +31,11 @@ export function LoginForm({
         <ErrorBanner message={state?.error ?? initialError} />
         <Field label="Email" name="email" type="email" autoComplete="email" />
         <Field label="Password" name="password" type="password" autoComplete="current-password" />
+        <div className="text-right">
+          <Link href="/forgot-password" className="text-sm underline underline-offset-4">
+            Forgot password?
+          </Link>
+        </div>
         <SubmitButton pending={pending}>Log in</SubmitButton>
       </form>
     </AuthCard>

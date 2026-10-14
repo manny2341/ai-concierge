@@ -106,6 +106,57 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
   redirect("/dashboard");
 }
 
+export async function requestPasswordResetAction(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  if (!isSupabaseConfigured()) {
+    return { error: "Password recovery is only available on the hosted application." };
+  }
+
+  const email = String(form.get("email") ?? "").trim();
+  if (!email) return { error: "Enter the email address used for your account." };
+
+  const supabase = await createSupabaseServerClient();
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3001";
+  const redirectTo = `${appUrl}/auth/confirm?next=${encodeURIComponent("/auth/update-password")}`;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) return { error: error.message };
+
+  return {
+    message:
+      "If an account exists for that email, a secure password-reset link is on its way. Check your inbox and spam folder.",
+  };
+}
+
+export async function updatePasswordAction(_: ActionState, form: FormData): Promise<ActionState> {
+  if (!isSupabaseConfigured()) {
+    return { error: "Password recovery is only available on the hosted application." };
+  }
+
+  const password = String(form.get("password") ?? "");
+  const confirmation = String(form.get("password_confirmation") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+  if (password !== confirmation) return { error: "The passwords do not match." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.message };
+  if (!data.user) return { error: "The recovery link has expired. Request a new one." };
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) return { error: "The recovery link has expired. Request a new one." };
+
+  try {
+    await bootstrapSupabaseUser(session.access_token);
+  } catch (error) {
+    return { error: error instanceof ApiError ? error.message : "Account setup failed" };
+  }
+  redirect("/dashboard");
+}
+
 export async function logoutAction(): Promise<void> {
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
