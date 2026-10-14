@@ -65,3 +65,4 @@ backend/uploads/
 
 # ─── Locally generated secrets awaiting transfer to a password manager ───
 *.local.txt
+.vercel
