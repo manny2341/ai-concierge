@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { PropertyExperienceCard } from "@/components/marketing/PropertyExperienceCard";
 
 async function fetchBackendHealth(): Promise<{ status: string } | null> {
   const backend = process.env.BACKEND_URL ?? "http://localhost:8000";
@@ -113,82 +114,99 @@ export default async function HomePage() {
             </div>
           </header>
 
-          <section className="grid min-h-[720px] lg:grid-cols-[0.88fr_1.12fr]">
-            <div className="flex flex-col justify-between border-b border-black/15 p-5 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-              <div className="motion-enter motion-enter-delay-1 flex items-center gap-3 text-[10px] uppercase tracking-[0.18em]">
-                <span
-                  className={`h-2 w-2 rounded-full ${isHealthy ? "motion-status bg-[#69795b]" : "bg-black/30"}`}
-                />
-                <span>{isHealthy ? "Platform online" : "AI property concierge"}</span>
-              </div>
+          <section className="relative isolate min-h-[840px] overflow-hidden">
+            <Image
+              src="/concierge-lounge.webp"
+              alt="A warm contemporary property lounge"
+              fill
+              priority
+              sizes="100vw"
+              className="motion-image-drift -z-20 object-cover object-[62%_center]"
+            />
+            <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(243,238,223,0.98)_0%,rgba(243,238,223,0.95)_32%,rgba(243,238,223,0.42)_58%,rgba(18,15,12,0.18)_100%)]" />
+            <div className="absolute inset-x-0 bottom-0 -z-10 h-64 bg-gradient-to-t from-[#1d1915]/90 to-transparent" />
 
-              <div className="py-16 lg:py-24">
-                <p className="motion-enter motion-enter-delay-1 mb-7 text-xs uppercase tracking-[0.2em] text-black/55">
-                  [ AI property assistant ]
-                </p>
-                <h1 className="motion-enter motion-enter-delay-2 max-w-[760px] text-[clamp(3.5rem,7.3vw,8rem)] font-medium leading-[0.86] tracking-[-0.065em]">
-                  Every enquiry, answered beautifully.
-                </h1>
-                <p className="motion-enter motion-enter-delay-3 mt-9 max-w-xl text-base leading-7 text-black/65 sm:text-lg">
-                  A calm, capable concierge that knows your rooms, understands each guest, and keeps
-                  every conversation moving towards a booking.
-                </p>
-                <div className="motion-enter motion-enter-delay-3 mt-9 flex flex-wrap gap-3">
-                  <Link
-                    href="/signup"
-                    className="inline-flex min-h-12 items-center bg-black px-6 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#3f4934]"
-                  >
-                    Start free trial
-                  </Link>
-                  <Link
-                    href="/c/steady-manor"
-                    className="inline-flex min-h-12 items-center border border-black/35 px-6 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-black hover:text-white"
-                  >
-                    Try the live demo
-                  </Link>
+            <div className="grid min-h-[840px] lg:grid-cols-[0.78fr_1.22fr]">
+              <div className="relative z-10 flex flex-col justify-between p-5 sm:p-8 lg:p-10">
+                <div className="motion-enter motion-enter-delay-1 flex items-center gap-3 text-[10px] uppercase tracking-[0.18em]">
+                  <span
+                    className={`h-2 w-2 rounded-full ${isHealthy ? "motion-status bg-[#69795b]" : "bg-black/30"}`}
+                  />
+                  <span>{isHealthy ? "Platform online" : "AI property concierge"}</span>
+                </div>
+
+                <div className="py-16 lg:py-20">
+                  <p className="motion-enter motion-enter-delay-1 mb-7 text-xs uppercase tracking-[0.2em] text-black/55">
+                    [ AI property assistant ]
+                  </p>
+                  <h1 className="max-w-[740px] text-[clamp(4.4rem,8.5vw,9rem)] leading-[0.78] tracking-[-0.075em]">
+                    <span className="motion-enter motion-enter-delay-1 block text-[0.55em] font-medium uppercase tracking-[-0.055em]">
+                      The right
+                    </span>
+                    <span className="motion-enter motion-enter-delay-2 block font-serif font-normal italic tracking-[-0.055em]">
+                      room,
+                    </span>
+                    <span className="motion-enter motion-enter-delay-3 block font-medium uppercase">
+                      found faster.
+                    </span>
+                  </h1>
+                  <p className="motion-enter motion-enter-delay-3 mt-9 max-w-md text-base leading-7 text-black/65 sm:text-lg">
+                    Give every guest a room-aware concierge that can explain the fit, show the real
+                    space, and move a confident decision towards a viewing.
+                  </p>
+                  <div className="motion-enter motion-enter-delay-3 mt-9 flex flex-wrap gap-3">
+                    <Link
+                      href="/signup"
+                      className="inline-flex min-h-12 items-center rounded-full bg-[#2a211c] px-7 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#6f5444]"
+                    >
+                      Start free trial
+                    </Link>
+                    <Link
+                      href="/c/steady-manor"
+                      className="inline-flex min-h-12 items-center rounded-full border border-black/35 bg-[#f3eedf]/35 px-7 text-xs uppercase tracking-[0.15em] backdrop-blur transition-colors hover:bg-black hover:text-white"
+                    >
+                      Try the live demo
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="motion-enter motion-enter-delay-3 grid grid-cols-3 gap-4 border-t border-black/15 pt-5 text-[10px] uppercase leading-4 tracking-[0.12em] text-black/55">
+                  <span>Exact room media</span>
+                  <span>Explainable matches</span>
+                  <span>Viewing handoff</span>
                 </div>
               </div>
 
-              <div className="motion-enter motion-enter-delay-3 grid grid-cols-3 gap-4 border-t border-black/15 pt-5 text-[10px] uppercase leading-4 tracking-[0.12em] text-black/55">
-                <span>24/7 guest replies</span>
-                <span>Room-aware matching</span>
-                <span>Viewing handoff</span>
+              <div className="relative z-10 flex items-center p-4 pb-40 sm:p-8 sm:pb-40 lg:p-10 lg:pb-40">
+                <PropertyExperienceCard />
               </div>
             </div>
 
-            <div className="relative min-h-[620px] overflow-hidden lg:min-h-full">
-              <Image
-                src="/concierge-lounge.webp"
-                alt="A warm contemporary property lounge"
-                fill
-                priority
-                sizes="(min-width: 1024px) 56vw, 100vw"
-                className="motion-image-drift object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-white/5" />
-
-              <div className="motion-enter motion-enter-delay-2 absolute right-4 top-4 border border-white/40 bg-[#f3eedf]/90 px-3 py-2 text-[10px] uppercase tracking-[0.16em] backdrop-blur sm:right-6 sm:top-6">
-                Built for property teams
+            <div className="absolute bottom-0 left-0 right-0 z-20 grid grid-cols-[0.42fr_1fr] text-[#f7f3e8] sm:grid-cols-[0.9fr_0.55fr_1fr]">
+              <div className="hidden rounded-tr-[3rem] bg-[#9c7964]/95 px-8 py-7 backdrop-blur sm:block">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-white/60">
+                  [ Property truth ]
+                </p>
+                <p className="mt-2 max-w-xs text-xl leading-tight">
+                  Real property data. Real room context.
+                </p>
               </div>
-
-              <div className="motion-chat-card absolute bottom-4 left-4 right-4 max-w-md border border-black/15 bg-[#f7f3e8]/95 p-4 shadow-2xl backdrop-blur sm:bottom-8 sm:left-8 sm:right-auto sm:p-5">
-                <div className="flex items-center justify-between border-b border-black/10 pb-3 text-[10px] uppercase tracking-[0.16em] text-black/50">
-                  <span>Live concierge</span>
-                  <span>Now</span>
-                </div>
-                <div className="mt-4 space-y-3 text-sm leading-5">
-                  <div className="ml-10 bg-black px-4 py-3 text-white">
-                    I need a quiet studio near the library. Is anything available?
-                  </div>
-                  <div className="mr-7 border border-black/15 bg-white/80 px-4 py-3">
-                    Yes — I found two studios that fit. Would you like the brighter room or the one
-                    with more storage?
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center justify-between border-t border-black/10 pt-3 text-[10px] uppercase tracking-[0.15em]">
-                  <span className="text-black/45">Grounded in your property data</span>
-                  <span aria-hidden>↗</span>
-                </div>
+              <div className="border-t border-white/20 bg-black/35 px-3 py-5 text-center backdrop-blur sm:border-l sm:px-8 sm:py-7">
+                <p className="font-serif text-4xl italic">24/7</p>
+                <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-white/55">
+                  Guest response
+                </p>
+              </div>
+              <div className="border-l border-t border-white/20 bg-black/35 px-4 py-5 backdrop-blur sm:px-8 sm:py-7">
+                <p className="text-lg uppercase leading-tight tracking-[-0.02em] sm:text-2xl">
+                  Combine human hospitality with instant property knowledge.
+                </p>
+                <a
+                  href="#experience"
+                  className="mt-4 inline-flex text-[10px] uppercase tracking-[0.16em] underline underline-offset-4"
+                >
+                  See how it works
+                </a>
               </div>
             </div>
           </section>
