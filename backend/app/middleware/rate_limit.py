@@ -33,6 +33,7 @@ class Rule:
 
 # Order matters — first match wins.
 _RULES: list[Rule] = [
+    Rule(prefix="/api/v1/tenants/widget-installations", per_ip_per_min=30),
     Rule(prefix="/api/v1/chat/session", per_ip_per_min=20),
     Rule(prefix="/api/v1/chat/", per_ip_per_min=60, per_token_per_min=15),
     Rule(prefix="/api/v1/auth/signup", per_ip_per_min=5),

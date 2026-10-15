@@ -21,6 +21,9 @@
 (function () {
   "use strict";
 
+  var WIDGET_VERSION = "1";
+  var REPORT_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
   var SCRIPT = document.currentScript;
   if (!SCRIPT) return;
 
@@ -216,10 +219,51 @@
 
   function mount() {
     document.body.appendChild(host);
+    reportInstallation();
     if (data.autoOpen === "true" && window.innerWidth > 480) setOpen(true);
   }
   if (document.body) mount();
   else document.addEventListener("DOMContentLoaded", mount);
+
+  function reportInstallation() {
+    // One signal per browser/site/day is enough to verify an installation and
+    // avoids turning a page view into a write-heavy analytics stream.
+    var key = "ai-concierge:installation:" + tenant + ":" + window.location.origin;
+    var now = Date.now();
+    try {
+      var lastReport = Number(window.localStorage.getItem(key) || "0");
+      if (now - lastReport < REPORT_INTERVAL_MS) return;
+    } catch {
+      // Storage can be disabled; verification should still work in that case.
+    }
+
+    var reportUrl = origin + "/api/v1/tenants/widget-installations";
+    var payload = JSON.stringify({ tenant_slug: tenant, version: WIDGET_VERSION });
+    var sent = false;
+    if (window.navigator.sendBeacon) {
+      sent = window.navigator.sendBeacon(reportUrl, payload);
+    }
+    if (!sent && typeof window.fetch === "function") {
+      window
+        .fetch(reportUrl, {
+          method: "POST",
+          body: payload,
+          mode: "no-cors",
+          keepalive: true,
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        })
+        .catch(function () {});
+      sent = true;
+    }
+
+    if (sent) {
+      try {
+        window.localStorage.setItem(key, String(now));
+      } catch {
+        // Reporting succeeded; unavailable storage only means a later retry.
+      }
+    }
+  }
 
   // Small programmatic API for tenants who want their own "Chat" link.
   window.AIConcierge = {

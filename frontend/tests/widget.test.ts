@@ -54,6 +54,11 @@ beforeEach(() => {
   delete (window as never as Record<string, unknown>).__aiConciergeWidgetLoaded;
   delete (window as never as Record<string, unknown>).AIConcierge;
   vi.spyOn(console, "error").mockImplementation(() => {});
+  window.localStorage.clear();
+  Object.defineProperty(window.navigator, "sendBeacon", {
+    value: vi.fn(() => true),
+    configurable: true,
+  });
   // jsdom lacks rAF timing guarantees; run callbacks immediately.
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
     cb(0);
@@ -84,6 +89,24 @@ describe("mounting", () => {
     load({ "data-tenant": "steady-manor" });
     load({ "data-tenant": "steady-manor" });
     expect(document.querySelectorAll("#ai-concierge-widget")).toHaveLength(1);
+  });
+
+  it("reports the website origin so the dashboard can verify installation", () => {
+    load({ "data-tenant": "steady-manor" });
+
+    expect(window.navigator.sendBeacon).toHaveBeenCalledWith(
+      `${APP_ORIGIN}/api/v1/tenants/widget-installations`,
+      JSON.stringify({ tenant_slug: "steady-manor", version: "1" }),
+    );
+  });
+
+  it("does not report the same installation more than once per day", () => {
+    load({ "data-tenant": "steady-manor" });
+    document.getElementById("ai-concierge-widget")?.remove();
+    delete (window as never as Record<string, unknown>).__aiConciergeWidgetLoaded;
+    load({ "data-tenant": "steady-manor" });
+
+    expect(window.navigator.sendBeacon).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -14,6 +14,13 @@ class TenantRead(BaseModel):
     created_at: datetime
 
 
+class WidgetInstallationRead(BaseModel):
+    origin: str
+    first_seen: datetime
+    last_seen: datetime
+    version: str
+
+
 class MemberRead(BaseModel):
     user_id: UUID
     email: EmailStr

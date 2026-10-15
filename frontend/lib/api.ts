@@ -66,6 +66,13 @@ export type TenantJson = {
   created_at: string;
 };
 
+export type WidgetInstallationJson = {
+  origin: string;
+  first_seen: string;
+  last_seen: string;
+  version: string;
+};
+
 export type BillingStatusJson = {
   configured: boolean;
   plan: string;
