@@ -71,8 +71,20 @@ export default async function HomePage() {
       <div className="stone-surface min-h-screen px-3 py-3 sm:px-5 sm:py-5">
         <div className="mx-auto max-w-[1500px] border border-black/15 bg-[#f3eedf]">
           <header className="motion-enter grid grid-cols-2 items-start gap-6 border-b border-black/15 px-5 py-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:px-10">
-            <Link href="/" className="font-serif text-xl tracking-[-0.02em] sm:text-2xl">
-              AI Concierge
+            <Link
+              href="/"
+              aria-label="AI Concierge home"
+              className="relative block h-8 w-40 overflow-hidden sm:w-44"
+            >
+              <Image
+                src="/branding/ai-concierge-logo.png"
+                alt=""
+                width={2172}
+                height={724}
+                priority
+                sizes="(min-width: 640px) 176px, 160px"
+                className="absolute left-0 top-1/2 h-auto w-full -translate-y-1/2"
+              />
             </Link>
             <nav className="hidden items-center gap-8 text-xs uppercase tracking-[0.14em] lg:flex">
               <a href="#experience" className="transition-opacity hover:opacity-50">
