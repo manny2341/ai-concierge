@@ -135,13 +135,13 @@ export function ChatWindow({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-3">
+    <div className="motion-enter motion-enter-delay-1 flex flex-1 flex-col gap-3">
       <div className="flex-1 space-y-3 rounded-lg border border-border bg-background p-4 shadow-sm">
         <div ref={scrollRef} className="h-[420px] overflow-y-auto pr-2 md:h-[500px]">
           {messages.map((m) => {
             if (m.role === "recommendations") {
               return (
-                <div key={m.id} className="mb-4">
+                <div key={m.id} className="motion-enter mb-4">
                   <div className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">
                     Suggested rooms
                   </div>
@@ -162,7 +162,11 @@ export function ChatWindow({
             return (
               <div
                 key={m.id}
-                className={m.role === "user" ? "mb-3 flex justify-end" : "mb-3 flex justify-start"}
+                className={
+                  m.role === "user"
+                    ? "motion-enter mb-3 flex justify-end"
+                    : "motion-enter mb-3 flex justify-start"
+                }
               >
                 <div
                   className={

@@ -29,7 +29,7 @@ export function RoomCard({
 
   return (
     <>
-      <div className="overflow-hidden rounded-lg border border-border bg-background shadow-sm">
+      <div className="motion-card overflow-hidden rounded-lg border border-border bg-background shadow-sm">
         {rec.hero_image_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img

@@ -10,7 +10,7 @@ export function GuestNav({
   active: "chat" | "rooms";
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-4">
+    <header className="motion-enter mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-4">
       <Link href={`/c/${slug}`} className="min-w-0">
         <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
           AI concierge

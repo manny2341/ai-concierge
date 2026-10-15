@@ -69,12 +69,14 @@ export function RoomGallery({
   return (
     <div className="relative bg-[#ded6c6]">
       <div className="relative">
-        <RoomVisual
-          image={active.src}
-          name={active.alt}
-          roomType={roomType}
-          className="aspect-[5/4] min-h-80"
-        />
+        <div key={active.src} className="motion-gallery-image">
+          <RoomVisual
+            image={active.src}
+            name={active.alt}
+            roomType={roomType}
+            className="aspect-[5/4] min-h-80"
+          />
+        </div>
         <div className="absolute left-4 top-4 rounded-full bg-black/80 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-white backdrop-blur">
           {active.label}
         </div>
@@ -130,7 +132,7 @@ export function RoomGallery({
           role="dialog"
           aria-modal="true"
           aria-label={`${name} immersive photo gallery`}
-          className="fixed inset-0 z-50 flex flex-col bg-[#111]/95 p-4 text-white sm:p-8"
+          className="motion-backdrop fixed inset-0 z-50 flex flex-col bg-[#111]/95 p-4 text-white sm:p-8"
         >
           <div className="mb-4 flex items-center justify-between gap-4">
             <div>

@@ -20,7 +20,7 @@ export default async function PublicRoomsPage({ params }: { params: Promise<{ sl
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:py-10 lg:px-10">
         <GuestNav slug={slug} tenantName={catalog.tenant_name} active="rooms" />
 
-        <section className="mb-8 grid gap-5 border-b border-black/10 pb-8 md:grid-cols-[1fr_auto] md:items-end">
+        <section className="motion-enter motion-enter-delay-1 mb-8 grid gap-5 border-b border-black/10 pb-8 md:grid-cols-[1fr_auto] md:items-end">
           <div>
             <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
               Available now

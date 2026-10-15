@@ -20,7 +20,7 @@ export function RoomCatalog({ slug, rooms }: { slug: string; rooms: PublicRoomJs
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end gap-3 rounded-2xl border border-black/10 bg-white/65 p-4">
+      <div className="motion-enter motion-enter-delay-2 mb-6 flex flex-wrap items-end gap-3 rounded-2xl border border-black/10 bg-white/65 p-4">
         <Filter label="Property" value={property} onChange={setProperty}>
           <option value="all">All properties</option>
           {properties.map((name) => (
@@ -53,7 +53,7 @@ export function RoomCatalog({ slug, rooms }: { slug: string; rooms: PublicRoomJs
               <Link
                 key={room.id}
                 href={`/c/${slug}/rooms/${room.id}`}
-                className="group overflow-hidden rounded-2xl border border-black/10 bg-[#f8f5ed] transition-transform hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                className="motion-card motion-reveal group overflow-hidden rounded-2xl border border-black/10 bg-[#f8f5ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
               >
                 <div className="relative">
                   <RoomVisual

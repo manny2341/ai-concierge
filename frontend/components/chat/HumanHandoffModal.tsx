@@ -58,7 +58,7 @@ export function HumanHandoffModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="motion-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div
         role="dialog"
         aria-modal="true"
@@ -66,7 +66,7 @@ export function HumanHandoffModal({
         onKeyDown={(event) => {
           if (event.key === "Escape" && status !== "submitting") onClose();
         }}
-        className="w-full max-w-md rounded-lg border border-border bg-background p-6 shadow-lg"
+        className="motion-modal w-full max-w-md rounded-lg border border-border bg-background p-6 shadow-lg"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>

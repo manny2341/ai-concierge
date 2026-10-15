@@ -55,4 +55,184 @@
       radial-gradient(circle at 82% 68%, rgb(118 101 72 / 12%), transparent 30%),
       linear-gradient(118deg, rgb(255 255 255 / 15%), transparent 42%);
   }
+
+  .motion-enter {
+    animation: rise-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .motion-enter-delay-1 {
+    animation-delay: 100ms;
+  }
+
+  .motion-enter-delay-2 {
+    animation-delay: 200ms;
+  }
+
+  .motion-enter-delay-3 {
+    animation-delay: 320ms;
+  }
+
+  .motion-image-drift {
+    animation: image-drift 16s ease-in-out infinite alternate;
+    transform-origin: center;
+  }
+
+  .motion-chat-card {
+    animation:
+      rise-in 850ms 420ms cubic-bezier(0.22, 1, 0.36, 1) both,
+      soft-float 7s 1.3s ease-in-out infinite;
+  }
+
+  .motion-status {
+    animation: status-pulse 2.6s ease-out infinite;
+  }
+
+  .motion-card {
+    transition:
+      transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 400ms ease,
+      background-color 300ms ease;
+  }
+
+  .motion-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 55px rgb(17 17 15 / 10%);
+  }
+
+  .motion-arrow [data-motion-arrow] {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .motion-arrow:hover [data-motion-arrow],
+  .motion-arrow:focus-visible [data-motion-arrow] {
+    transform: translate(3px, -3px);
+  }
+
+  .motion-gallery-image {
+    animation: gallery-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .motion-backdrop {
+    animation: backdrop-in 220ms ease-out both;
+  }
+
+  .motion-modal {
+    animation: modal-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .motion-reveal {
+    animation: reveal-on-scroll linear both;
+    animation-range: entry 5% cover 28%;
+    animation-timeline: view();
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes reveal-on-scroll {
+  from {
+    opacity: 0;
+    translate: 0 34px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes image-drift {
+  from {
+    transform: scale(1.01);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes soft-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes status-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(105 121 91 / 45%);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgb(105 121 91 / 0%);
+  }
+}
+
+@keyframes gallery-in {
+  from {
+    opacity: 0.45;
+    transform: scale(1.018);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-enter,
+  .motion-image-drift,
+  .motion-chat-card,
+  .motion-status,
+  .motion-gallery-image,
+  .motion-backdrop,
+  .motion-modal,
+  .motion-reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    scale: none !important;
+    translate: none !important;
+    transform: none !important;
+  }
+
+  .motion-card,
+  .motion-arrow [data-motion-arrow] {
+    transition-duration: 0.01ms !important;
+  }
+
+  .motion-card:hover {
+    transform: none;
+  }
 }

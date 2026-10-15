@@ -34,12 +34,12 @@ export default async function PublicRoomDetailPage({
 
         <Link
           href={`/c/${slug}/rooms`}
-          className="mb-5 inline-flex text-xs font-medium underline underline-offset-4"
+          className="motion-enter motion-enter-delay-1 mb-5 inline-flex text-xs font-medium underline underline-offset-4"
         >
           ← Back to all rooms
         </Link>
 
-        <div className="overflow-hidden rounded-3xl border border-black/10 bg-[#f8f5ed]">
+        <div className="motion-enter motion-enter-delay-2 overflow-hidden rounded-3xl border border-black/10 bg-[#f8f5ed]">
           <div className="grid lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.75fr)]">
             <RoomGallery
               roomImages={room.images}
@@ -120,7 +120,7 @@ export default async function PublicRoomDetailPage({
         </div>
 
         {room.property_description ? (
-          <section className="mx-auto max-w-3xl py-12 text-center">
+          <section className="motion-reveal mx-auto max-w-3xl py-12 text-center">
             <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
               About {room.property_name}
             </p>

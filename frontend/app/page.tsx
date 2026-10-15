@@ -70,7 +70,7 @@ export default async function HomePage() {
     <main className="overflow-hidden bg-[#e9e1cf] text-[#11110f]">
       <div className="stone-surface min-h-screen px-3 py-3 sm:px-5 sm:py-5">
         <div className="mx-auto max-w-[1500px] border border-black/15 bg-[#f3eedf]">
-          <header className="grid grid-cols-2 items-start gap-6 border-b border-black/15 px-5 py-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:px-10">
+          <header className="motion-enter grid grid-cols-2 items-start gap-6 border-b border-black/15 px-5 py-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:px-10">
             <Link href="/" className="font-serif text-xl tracking-[-0.02em] sm:text-2xl">
               AI Concierge
             </Link>
@@ -103,25 +103,25 @@ export default async function HomePage() {
 
           <section className="grid min-h-[720px] lg:grid-cols-[0.88fr_1.12fr]">
             <div className="flex flex-col justify-between border-b border-black/15 p-5 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
-              <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.18em]">
+              <div className="motion-enter motion-enter-delay-1 flex items-center gap-3 text-[10px] uppercase tracking-[0.18em]">
                 <span
-                  className={`h-2 w-2 rounded-full ${isHealthy ? "bg-[#69795b]" : "bg-black/30"}`}
+                  className={`h-2 w-2 rounded-full ${isHealthy ? "motion-status bg-[#69795b]" : "bg-black/30"}`}
                 />
                 <span>{isHealthy ? "Platform online" : "AI property concierge"}</span>
               </div>
 
               <div className="py-16 lg:py-24">
-                <p className="mb-7 text-xs uppercase tracking-[0.2em] text-black/55">
+                <p className="motion-enter motion-enter-delay-1 mb-7 text-xs uppercase tracking-[0.2em] text-black/55">
                   [ AI property assistant ]
                 </p>
-                <h1 className="max-w-[760px] text-[clamp(3.5rem,7.3vw,8rem)] font-medium leading-[0.86] tracking-[-0.065em]">
+                <h1 className="motion-enter motion-enter-delay-2 max-w-[760px] text-[clamp(3.5rem,7.3vw,8rem)] font-medium leading-[0.86] tracking-[-0.065em]">
                   Every enquiry, answered beautifully.
                 </h1>
-                <p className="mt-9 max-w-xl text-base leading-7 text-black/65 sm:text-lg">
+                <p className="motion-enter motion-enter-delay-3 mt-9 max-w-xl text-base leading-7 text-black/65 sm:text-lg">
                   A calm, capable concierge that knows your rooms, understands each guest, and keeps
                   every conversation moving towards a booking.
                 </p>
-                <div className="mt-9 flex flex-wrap gap-3">
+                <div className="motion-enter motion-enter-delay-3 mt-9 flex flex-wrap gap-3">
                   <Link
                     href="/signup"
                     className="inline-flex min-h-12 items-center bg-black px-6 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#3f4934]"
@@ -137,7 +137,7 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-4 border-t border-black/15 pt-5 text-[10px] uppercase leading-4 tracking-[0.12em] text-black/55">
+              <div className="motion-enter motion-enter-delay-3 grid grid-cols-3 gap-4 border-t border-black/15 pt-5 text-[10px] uppercase leading-4 tracking-[0.12em] text-black/55">
                 <span>24/7 guest replies</span>
                 <span>Room-aware matching</span>
                 <span>Viewing handoff</span>
@@ -151,15 +151,15 @@ export default async function HomePage() {
                 fill
                 priority
                 sizes="(min-width: 1024px) 56vw, 100vw"
-                className="object-cover"
+                className="motion-image-drift object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-white/5" />
 
-              <div className="absolute right-4 top-4 border border-white/40 bg-[#f3eedf]/90 px-3 py-2 text-[10px] uppercase tracking-[0.16em] backdrop-blur sm:right-6 sm:top-6">
+              <div className="motion-enter motion-enter-delay-2 absolute right-4 top-4 border border-white/40 bg-[#f3eedf]/90 px-3 py-2 text-[10px] uppercase tracking-[0.16em] backdrop-blur sm:right-6 sm:top-6">
                 Built for property teams
               </div>
 
-              <div className="absolute bottom-4 left-4 right-4 max-w-md border border-black/15 bg-[#f7f3e8]/95 p-4 shadow-2xl backdrop-blur sm:bottom-8 sm:left-8 sm:right-auto sm:p-5">
+              <div className="motion-chat-card absolute bottom-4 left-4 right-4 max-w-md border border-black/15 bg-[#f7f3e8]/95 p-4 shadow-2xl backdrop-blur sm:bottom-8 sm:left-8 sm:right-auto sm:p-5">
                 <div className="flex items-center justify-between border-b border-black/10 pb-3 text-[10px] uppercase tracking-[0.16em] text-black/50">
                   <span>Live concierge</span>
                   <span>Now</span>
@@ -184,7 +184,7 @@ export default async function HomePage() {
       </div>
 
       <section id="experience" className="border-y border-black/15 bg-[#151512] text-[#f3eedf]">
-        <div className="mx-auto grid max-w-[1500px] lg:grid-cols-[0.7fr_1.3fr]">
+        <div className="motion-reveal mx-auto grid max-w-[1500px] lg:grid-cols-[0.7fr_1.3fr]">
           <div className="flex min-h-[430px] flex-col justify-between border-b border-white/15 p-6 sm:p-10 lg:border-b-0 lg:border-r">
             <p className="text-xs uppercase tracking-[0.2em] text-white/50">[ The experience ]</p>
             <div>
@@ -202,7 +202,7 @@ export default async function HomePage() {
             {journey.map((item) => (
               <article
                 key={item.step}
-                className="group flex min-h-[360px] flex-col justify-between border-b border-white/15 p-6 last:border-b-0 sm:border-b-0 sm:border-r sm:p-8 sm:last:border-r-0"
+                className="motion-card group flex min-h-[360px] flex-col justify-between border-b border-white/15 p-6 last:border-b-0 sm:border-b-0 sm:border-r sm:p-8 sm:last:border-r-0"
               >
                 <span className="text-xs tracking-[0.18em] text-white/40">[{item.step}]</span>
                 <div>
@@ -217,7 +217,7 @@ export default async function HomePage() {
       </section>
 
       <section id="how-it-works" className="stone-surface px-3 py-16 sm:px-5 sm:py-24">
-        <div className="mx-auto max-w-[1500px]">
+        <div className="motion-reveal mx-auto max-w-[1500px]">
           <div className="mb-10 grid items-end gap-6 sm:grid-cols-2">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-black/50">[ Operator view ]</p>
@@ -239,7 +239,7 @@ export default async function HomePage() {
                 alt="Refined property reception interior"
                 fill
                 sizes="(min-width: 1024px) 68vw, 100vw"
-                className="object-cover object-[68%_center]"
+                className="motion-image-drift object-cover object-[68%_center]"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-6 pt-28 text-white sm:p-9 sm:pt-36">
                 <p className="text-[10px] uppercase tracking-[0.18em] text-white/60">
@@ -271,9 +271,12 @@ export default async function HomePage() {
                 </p>
                 <Link
                   href="/signup"
-                  className="mt-6 inline-flex min-h-11 items-center border border-black px-5 text-xs uppercase tracking-[0.14em] transition-colors hover:bg-black hover:text-white"
+                  className="motion-arrow mt-6 inline-flex min-h-11 items-center justify-between gap-8 border border-black px-5 text-xs uppercase tracking-[0.14em] transition-colors hover:bg-black hover:text-white"
                 >
                   Build your workspace
+                  <span data-motion-arrow aria-hidden>
+                    ↗
+                  </span>
                 </Link>
               </div>
             </div>
@@ -285,7 +288,7 @@ export default async function HomePage() {
         id="pricing"
         className="border-t border-black/15 bg-[#f3eedf] px-5 py-16 sm:px-8 sm:py-24"
       >
-        <div className="mx-auto max-w-[1500px]">
+        <div className="motion-reveal mx-auto max-w-[1500px]">
           <div className="grid gap-8 border-b border-black/15 pb-10 sm:grid-cols-2 sm:items-end">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-black/50">[ Monthly plans ]</p>
@@ -305,7 +308,7 @@ export default async function HomePage() {
             {plans.map((plan) => (
               <article
                 key={plan.name}
-                className={`relative flex min-h-[500px] flex-col justify-between border-b border-black/15 p-6 sm:p-10 lg:border-b-0 lg:border-r lg:last:border-r-0 ${
+                className={`motion-card relative flex min-h-[500px] flex-col justify-between border-b border-black/15 p-6 sm:p-10 lg:border-b-0 lg:border-r lg:last:border-r-0 ${
                   plan.featured ? "bg-[#ded4b9]" : "bg-[#f3eedf]"
                 }`}
               >
@@ -339,10 +342,12 @@ export default async function HomePage() {
                   </ul>
                   <Link
                     href="/signup"
-                    className="inline-flex min-h-12 w-full items-center justify-between bg-black px-5 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#3f4934]"
+                    className="motion-arrow inline-flex min-h-12 w-full items-center justify-between bg-black px-5 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#3f4934]"
                   >
                     Start free trial
-                    <span aria-hidden>↗</span>
+                    <span data-motion-arrow aria-hidden>
+                      ↗
+                    </span>
                   </Link>
                 </div>
               </article>
