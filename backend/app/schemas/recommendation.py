@@ -25,6 +25,7 @@ class RecommendationRead(BaseModel):
     hero_image_url: str | None
     top_facility_labels: list[str]
     breakdown: ScoreBreakdownRead
+    assessed_factors: list[str]
     reasoning: str
 
 

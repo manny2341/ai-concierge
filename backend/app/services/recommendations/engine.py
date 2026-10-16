@@ -36,7 +36,26 @@ class ScoredRoom:
     hero_image_url: str | None
     top_facility_labels: list[str]
     breakdown: ScoreBreakdown
+    assessed_factors: list[str]
     reasoning: str
+
+
+def _assessed_factors(prefs: dict[str, Any]) -> list[str]:
+    """Return only the criteria the guest actually supplied."""
+    factors: list[str] = []
+    if prefs.get("budget_max") is not None:
+        factors.append("budget")
+    if prefs.get("room_type"):
+        factors.append("room_type")
+    if prefs.get("facilities"):
+        factors.append("facilities")
+    if prefs.get("location"):
+        factors.append("location")
+    if prefs.get("move_in_month"):
+        factors.append("availability")
+    if prefs.get("lifestyle"):
+        factors.append("lifestyle")
+    return factors
 
 
 async def _get_tenant_weights(db: AsyncSession, tenant_id: UUID) -> dict[str, float]:
@@ -213,6 +232,7 @@ async def recommend(
 
     scored.sort(key=lambda x: -x[2].total)
     top = scored[:limit]
+    assessed_factors = _assessed_factors(prefs)
 
     results: list[ScoredRoom] = []
     for room, (_keys, labels), breakdown in top:
@@ -221,6 +241,7 @@ async def recommend(
             property_name=room.get("property_name"),
             breakdown=breakdown,
             top_facilities=labels[:3],
+            assessed_factors=set(assessed_factors),
         )
         if conversation_id is not None:
             await _persist_recommendation(
@@ -243,6 +264,7 @@ async def recommend(
                 hero_image_url=_hero_image_for(room),
                 top_facility_labels=labels[:5],
                 breakdown=breakdown,
+                assessed_factors=assessed_factors,
                 reasoning=reasoning,
             )
         )

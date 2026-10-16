@@ -2,14 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HumanHandoffModal } from "@/components/chat/HumanHandoffModal";
-import type { RecommendationJson } from "@/lib/api";
+import type { AnswerSourceJson, RecommendationJson } from "@/lib/api";
 import { RoomCard } from "@/components/chat/RoomCard";
 
 type Preferences = Record<string, unknown>;
 
 type Message =
   | { id: string; role: "user"; content: string }
-  | { id: string; role: "assistant"; content: string; streaming?: boolean }
+  | {
+      id: string;
+      role: "assistant";
+      content: string;
+      streaming?: boolean;
+      sources?: AnswerSourceJson[];
+    }
   | { id: string; role: "recommendations"; rooms: RecommendationJson[] };
 
 const OPENERS = ["Hi there — I can help you find a room. What are you looking for?"];
@@ -127,6 +133,12 @@ export function ChatWindow({
                 m.id === assistantId ? { ...m, content: payload.content, streaming: false } : m,
               ),
             );
+          } else if (payload.type === "sources") {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId ? { ...m, sources: payload.sources as AnswerSourceJson[] } : m,
+              ),
+            );
           }
         }
       }
@@ -179,6 +191,27 @@ export function ChatWindow({
                   {m.role === "assistant" && "streaming" in m && m.streaming && (
                     <span className="ml-1 inline-block h-3 w-1 animate-pulse bg-current align-middle" />
                   )}
+                  {m.role === "assistant" && m.sources && m.sources.length > 0 ? (
+                    <div
+                      className="mt-3 border-t border-black/10 pt-2"
+                      aria-label="Property sources used for this answer"
+                    >
+                      <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                        Property sources used
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {m.sources.map((source) => (
+                          <span
+                            key={source.document_id}
+                            className="rounded-full border border-black/15 bg-background/60 px-2 py-1 text-[10px] leading-none text-muted-foreground"
+                            title={`Sections ${source.sections.join(", ")}`}
+                          >
+                            {source.title}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             );

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ExplainabilitySection } from "@/components/marketing/ExplainabilitySection";
 import { PropertyExperienceCard } from "@/components/marketing/PropertyExperienceCard";
 
 async function fetchBackendHealth(): Promise<{ status: string } | null> {
@@ -93,6 +94,9 @@ export default async function HomePage() {
               </a>
               <a href="#how-it-works" className="transition-opacity hover:opacity-50">
                 How it works
+              </a>
+              <a href="#explainability" className="transition-opacity hover:opacity-50">
+                Transparency
               </a>
               <a href="#pricing" className="transition-opacity hover:opacity-50">
                 Pricing
@@ -245,6 +249,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <ExplainabilitySection />
 
       <section id="how-it-works" className="stone-surface px-3 py-16 sm:px-5 sm:py-24">
         <div className="motion-reveal mx-auto max-w-[1500px]">

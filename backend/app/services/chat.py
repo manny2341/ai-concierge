@@ -27,7 +27,7 @@ from app.prompts.system import VERSION as PROMPT_VERSION
 from app.prompts.system import build_system_prompt
 from app.services.llm import get_llm
 from app.services.llm.base import ChatMessage, PreferenceExtraction, TokenUsage
-from app.services.rag import search
+from app.services.rag import RetrievedChunk, search
 from app.services.recommendations import recommend
 from app.services.usage import assert_can_call_llm, record_usage
 
@@ -37,6 +37,29 @@ def _should_recommend(prefs: PreferenceExtraction) -> bool:
     if prefs.budget_max is None:
         return False
     return bool(prefs.room_type or (prefs.facilities and len(prefs.facilities) >= 1))
+
+
+def _answer_sources(hits: list[RetrievedChunk]) -> list[dict[str, Any]]:
+    """Summarise the property knowledge actually placed in the model prompt.
+
+    Multiple retrieved chunks can come from the same document.  Guests need a
+    readable evidence trail, not five nearly-identical filename badges, so the
+    public event groups sections by document while the message record retains
+    every retrieved chunk id for the operator audit trail.
+    """
+    sources: dict[UUID, dict[str, Any]] = {}
+    for hit in hits:
+        source = sources.setdefault(
+            hit.document_id,
+            {
+                "document_id": str(hit.document_id),
+                "title": hit.document_title,
+                "sections": [],
+            },
+        )
+        source["sections"].append(hit.chunk_index + 1)
+
+    return [{**source, "sections": sorted(set(source["sections"]))} for source in sources.values()]
 
 
 @dataclass
@@ -161,6 +184,7 @@ async def handle_user_turn(
       * ``{"type": "preferences", "preferences": {...}}``
       * ``{"type": "delta", "text": "..."}``  (may repeat many times)
       * ``{"type": "assistant_message", "id": ..., "content": "..."}``
+      * ``{"type": "sources", "sources": [...]}`` (when property knowledge was used)
       * ``{"type": "done"}``
     """
     llm = get_llm()
@@ -228,6 +252,7 @@ async def handle_user_turn(
                         "hero_image_url": r.hero_image_url,
                         "top_facility_labels": r.top_facility_labels,
                         "breakdown": r.breakdown.to_dict(),
+                        "assessed_factors": r.assessed_factors,
                         "reasoning": r.reasoning,
                     }
                     for r in recs
@@ -237,12 +262,14 @@ async def handle_user_turn(
     # ─── 2. RAG retrieval for grounding. ─────────────────────────────────────
     retrieved_ids: list[UUID] = []
     retrieved_texts: list[str] = []
+    answer_sources: list[dict[str, Any]] = []
     async with AsyncSessionLocal() as session:
         await _set_tenant(session, tenant_id)
         hits = await search(session, query=user_content, limit=5)
         for h in hits:
             retrieved_ids.append(h.chunk_id)
             retrieved_texts.append(h.content)
+        answer_sources = _answer_sources(hits)
 
     # ─── 3. Build system prompt + stream assistant reply. ────────────────────
     system = build_system_prompt(
@@ -273,11 +300,17 @@ async def handle_user_turn(
             model=llm.name,
             retrieved_chunks=retrieved_ids,
         )
-        # Mark the prompt version we used so we can trace regressions later.
+        # Store both the prompt version and guest-visible evidence summary so
+        # operators can audit what supported an answer after the live stream.
         await session.execute(
             text("UPDATE messages SET tool_calls = CAST(:m AS jsonb) WHERE id = :id"),
             {
-                "m": json.dumps({"prompt_version": PROMPT_VERSION}),
+                "m": json.dumps(
+                    {
+                        "prompt_version": PROMPT_VERSION,
+                        "answer_sources": answer_sources,
+                    }
+                ),
                 "id": str(assistant_msg_id),
             },
         )
@@ -288,6 +321,8 @@ async def handle_user_turn(
         "id": str(assistant_msg_id),
         "content": assistant_content,
     }
+    if answer_sources:
+        yield {"type": "sources", "sources": answer_sources}
 
     # Account for the turn once the guest has their reply. Doing it here rather
     # than per call means a caller who disconnects mid-stream still gets billed

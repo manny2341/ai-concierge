@@ -258,7 +258,14 @@ export type RecommendationJson = {
   hero_image_url: string | null;
   top_facility_labels: string[];
   breakdown: ScoreBreakdownJson;
+  assessed_factors?: Array<keyof Omit<ScoreBreakdownJson, "total">>;
   reasoning: string;
+};
+
+export type AnswerSourceJson = {
+  document_id: string;
+  title: string;
+  sections: number[];
 };
 
 export type ScoringWeights = {

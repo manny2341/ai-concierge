@@ -12,6 +12,9 @@ from typing import Any
 
 from httpx import AsyncClient
 
+from app.services.recommendations.reasoning import build_reasoning
+from app.services.recommendations.scoring import ScoreBreakdown
+
 # ─── Test inventory ──────────────────────────────────────────────────────────
 
 
@@ -254,6 +257,29 @@ async def _seed_inventory(client: AsyncClient, token: str) -> dict[str, str]:
 
 
 # ─── The test ────────────────────────────────────────────────────────────────
+
+
+def test_reasoning_only_names_criteria_the_guest_supplied() -> None:
+    reasoning = build_reasoning(
+        room_name="South House Studio",
+        property_name="Steady Manor",
+        breakdown=ScoreBreakdown(
+            budget=1.0,
+            room_type=1.0,
+            facilities=0.25,
+            location=1.0,
+            availability=1.0,
+            lifestyle=1.0,
+            total=0.85,
+        ),
+        top_facilities=[],
+        assessed_factors={"budget", "facilities"},
+    )
+
+    assert "your budget" in reasoning
+    assert "the facilities you named" in reasoning
+    assert "the room type you asked for" not in reasoning
+    assert "your move-in timing" not in reasoning
 
 
 async def test_golden_set_hits_top_three(client: AsyncClient) -> None:

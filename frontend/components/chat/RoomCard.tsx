@@ -5,6 +5,15 @@ import { useState } from "react";
 import type { RecommendationJson } from "@/lib/api";
 import { ViewingModal } from "@/components/chat/ViewingModal";
 
+const MATCH_FACTORS = [
+  ["budget", "Budget"],
+  ["room_type", "Room type"],
+  ["facilities", "Facilities"],
+  ["location", "Location"],
+  ["availability", "Move-in timing"],
+  ["lifestyle", "Lifestyle"],
+] as const;
+
 const CURRENCY_SYMBOL: Record<string, string> = {
   GBP: "£",
   USD: "$",
@@ -26,6 +35,9 @@ export function RoomCard({
   const symbol = CURRENCY_SYMBOL[rec.price_currency] ?? rec.price_currency + " ";
   const [open, setOpen] = useState(false);
   const canBook = Boolean(sessionId && sessionToken);
+  const visibleFactors = MATCH_FACTORS.filter(
+    ([key]) => !rec.assessed_factors || rec.assessed_factors.includes(key),
+  );
 
   return (
     <>
@@ -44,10 +56,7 @@ export function RoomCard({
               <div className="font-semibold">{rec.room_name}</div>
               <div className="text-xs text-muted-foreground">{rec.property_name}</div>
             </div>
-            <div
-              className="rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary"
-              title={`Budget ${(rec.breakdown.budget * 100).toFixed(0)}% · type ${(rec.breakdown.room_type * 100).toFixed(0)}% · facilities ${(rec.breakdown.facilities * 100).toFixed(0)}%`}
-            >
+            <div className="rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
               {match}% match
             </div>
           </div>
@@ -74,6 +83,43 @@ export function RoomCard({
           )}
 
           <p className="mb-3 text-xs text-muted-foreground">{rec.reasoning}</p>
+
+          <details className="group mb-4 border-y border-border py-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-medium [&::-webkit-details-marker]:hidden">
+              <span>Why this match</span>
+              <span className="text-[10px] uppercase tracking-wide text-muted-foreground group-open:hidden">
+                Show factors
+              </span>
+              <span className="hidden text-[10px] uppercase tracking-wide text-muted-foreground group-open:inline">
+                Hide factors
+              </span>
+            </summary>
+            <div className="pt-3">
+              <p className="mb-3 text-[11px] leading-4 text-muted-foreground">
+                This fit score compares the preferences shared in this chat with the property&apos;s
+                room data. It is not an AI confidence score or a guarantee of availability.
+              </p>
+              <div className="space-y-2.5">
+                {visibleFactors.map(([key, label]) => {
+                  const value = Math.round(rec.breakdown[key] * 100);
+                  return (
+                    <div key={key}>
+                      <div className="mb-1 flex items-center justify-between text-[10px]">
+                        <span>{label}</span>
+                        <span className="tabular-nums text-muted-foreground">{value}%</span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className="h-full rounded-full bg-primary transition-[width] duration-500"
+                          style={{ width: `${value}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </details>
 
           <div className="grid grid-cols-2 gap-2">
             <Link

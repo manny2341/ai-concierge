@@ -14,6 +14,8 @@ from typing import cast
 
 from httpx import AsyncClient
 
+from app.tasks.embed_document import _embed_document_async
+
 
 async def _signup(client: AsyncClient, email: str, workspace: str) -> tuple[str, str]:
     r = await client.post(
@@ -137,6 +139,48 @@ async def test_transcript_tenant_isolation(client: AsyncClient) -> None:
     b_list = (await client.get("/api/v1/conversations", headers=_hdr(tok_b))).json()
     assert len(a_list) == 1
     assert b_list == []
+
+
+async def test_grounded_answer_names_property_sources(client: AsyncClient) -> None:
+    owner_token, slug = await _signup(client, "sources@example.com", "Source Co")
+    prop = await client.post(
+        "/api/v1/properties",
+        json={"name": "Source House", "type": "student"},
+        headers=_hdr(owner_token),
+    )
+    assert prop.status_code == 201, prop.text
+
+    document = await client.post(
+        f"/api/v1/properties/{prop.json()['id']}/documents",
+        files={
+            "file": (
+                "guest-handbook.txt",
+                b"Breakfast is served in the courtyard from 7 AM until 10 AM every day.",
+                "text/plain",
+            )
+        },
+        headers=_hdr(owner_token),
+    )
+    assert document.status_code == 201, document.text
+    doc = document.json()
+    await _embed_document_async(doc["id"], doc["tenant_id"])
+
+    session = (await client.post("/api/v1/chat/session", json={"tenant_slug": slug})).json()
+    events = await _send(
+        client,
+        session["session_id"],
+        session["session_token"],
+        "What time is breakfast?",
+    )
+
+    source_event = next(event for event in events if event["type"] == "sources")
+    assert source_event["sources"] == [
+        {
+            "document_id": doc["id"],
+            "title": "guest-handbook.txt",
+            "sections": [1],
+        }
+    ]
 
 
 async def test_session_endpoint_rejects_unknown_tenant(client: AsyncClient) -> None:

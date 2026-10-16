@@ -25,8 +25,9 @@ def build_reasoning(
     property_name: str | None,
     breakdown: ScoreBreakdown,
     top_facilities: list[str],
+    assessed_factors: set[str] | None = None,
 ) -> str:
-    """Return a one-line explanation citing the dominant score components."""
+    """Return a one-line explanation citing criteria the guest actually supplied."""
     parts = [
         ("budget", breakdown.budget),
         ("room_type", breakdown.room_type),
@@ -35,8 +36,11 @@ def build_reasoning(
         ("availability", breakdown.availability),
         ("lifestyle", breakdown.lifestyle),
     ]
-    strong = [name for name, v in parts if v >= 0.9]
-    weak = [name for name, v in parts if v < 0.5]
+    assessed = (
+        assessed_factors if assessed_factors is not None else {name for name, _value in parts}
+    )
+    strong = [name for name, v in parts if name in assessed and v >= 0.9]
+    weak = [name for name, v in parts if name in assessed and v < 0.5]
 
     label_room = f"{room_name}" + (f" at {property_name}" if property_name else "")
 

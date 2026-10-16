@@ -40,6 +40,7 @@ async def get_recommendations(
             hero_image_url=r.hero_image_url,
             top_facility_labels=r.top_facility_labels,
             breakdown=ScoreBreakdownRead(**r.breakdown.to_dict()),
+            assessed_factors=r.assessed_factors,
             reasoning=r.reasoning,
         )
         for r in results
