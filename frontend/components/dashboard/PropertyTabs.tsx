@@ -6,11 +6,11 @@ export function PropertyTabs({
   counts,
 }: {
   propertyId: string;
-  active: "rooms" | "documents" | "settings";
+  active: "rooms" | "capture" | "documents" | "settings";
   counts?: { rooms?: number; documents?: number };
 }) {
   const tabs: {
-    key: "rooms" | "documents" | "settings";
+    key: "rooms" | "capture" | "documents" | "settings";
     label: string;
     href: string;
     count?: number;
@@ -20,6 +20,11 @@ export function PropertyTabs({
       label: "Rooms",
       href: `/dashboard/properties/${propertyId}`,
       count: counts?.rooms,
+    },
+    {
+      key: "capture",
+      label: "3D capture",
+      href: `/dashboard/properties/${propertyId}/capture`,
     },
     {
       key: "documents",

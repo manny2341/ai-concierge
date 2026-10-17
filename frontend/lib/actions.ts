@@ -440,7 +440,9 @@ export async function uploadRoomImageAction(
     return { error: (body?.detail as string) ?? `upload failed (${res.status})` };
   }
   revalidatePath(`/dashboard/properties/${propertyId}/rooms/${roomId}`);
-  return null;
+  revalidatePath(`/dashboard/properties/${propertyId}/capture`);
+  revalidatePath(`/dashboard/properties/${propertyId}`);
+  return { message: "Photo added to the property capture set." };
 }
 
 /* ─── Documents ──────────────────────────────────────────────────────────── */
