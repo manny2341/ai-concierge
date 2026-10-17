@@ -120,7 +120,11 @@ async def report_widget_installation(request: Request) -> Response:
 
         settings = dict(tenant.settings or {})
         existing = settings.get("widget_installations", [])
-        items = [dict(item) for item in existing if isinstance(item, dict)] if isinstance(existing, list) else []
+        items = (
+            [dict(item) for item in existing if isinstance(item, dict)]
+            if isinstance(existing, list)
+            else []
+        )
         matching = next((item for item in items if item.get("origin") == source_origin), None)
         if matching is None:
             items.append(

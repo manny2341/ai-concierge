@@ -5,10 +5,12 @@ import {
   apiFetch,
   type DocumentJson,
   type PropertyJson,
+  type ReconstructionJobJson,
   type RoomJson,
 } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { ImageUpload } from "../rooms/[roomId]/image-upload";
+import { ReconstructionPanel } from "./reconstruction-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +39,13 @@ export default async function PropertyCapturePage({
 }) {
   const { id } = await params;
   const session = await requireSession();
-  const [property, rooms, documents] = await Promise.all([
+  const [property, rooms, documents, reconstructionJobs] = await Promise.all([
     apiFetch<PropertyJson>(`/properties/${id}`, { token: session.token }),
     apiFetch<RoomJson[]>(`/properties/${id}/rooms`, { token: session.token }),
     apiFetch<DocumentJson[]>(`/properties/${id}/documents`, { token: session.token }),
+    apiFetch<ReconstructionJobJson[]>(`/properties/${id}/reconstructions`, {
+      token: session.token,
+    }),
   ]);
 
   const totalPhotos = rooms.reduce((sum, room) => sum + room.images.length, 0);
@@ -298,6 +303,12 @@ export default async function PropertyCapturePage({
           </div>
         )}
       </section>
+
+      <ReconstructionPanel
+        propertyId={property.id}
+        readyForReview={readyForReview}
+        latestJob={reconstructionJobs[0] ?? null}
+      />
 
       <section className="rounded-lg border border-border bg-secondary/35 p-6">
         <h2 className="font-semibold">What happens next?</h2>

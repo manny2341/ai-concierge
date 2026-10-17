@@ -86,3 +86,28 @@ class RoomFacility(Base):
         ForeignKey("facilities.id", ondelete="CASCADE"), primary_key=True
     )
     tenant_id: Mapped[UUID] = mapped_column(nullable=False, index=True)
+
+
+class ReconstructionJob(UUIDMixin, TimestampMixin, Base):
+    __tablename__ = "reconstruction_jobs"
+
+    tenant_id: Mapped[UUID] = mapped_column(nullable=False, index=True)
+    property_id: Mapped[UUID] = mapped_column(
+        ForeignKey("properties.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    requested_by: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued", index=True)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False, default="manual")
+    provider_job_id: Mapped[str | None] = mapped_column(String(255))
+    source_image_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    source_manifest: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default="{}"
+    )
+    asset_url: Mapped[str | None] = mapped_column(Text)
+    preview_poster_url: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+    metadata_: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSONB, nullable=False, default=dict, server_default="{}"
+    )

@@ -35,9 +35,7 @@ async def test_widget_report_is_public_and_visible_to_tenant(client: AsyncClient
     )
     assert report.status_code == 204
 
-    listing = await client.get(
-        "/api/v1/tenants/current/widget-installations", headers=_auth(token)
-    )
+    listing = await client.get("/api/v1/tenants/current/widget-installations", headers=_auth(token))
     assert listing.status_code == 200
     assert len(listing.json()) == 1
     assert listing.json()[0]["origin"] == "https://hotel.example"
@@ -70,9 +68,7 @@ async def test_repeat_report_updates_one_origin_and_referer_is_supported(
     assert first.status_code == second.status_code == third.status_code == 204
 
     rows = (
-        await client.get(
-            "/api/v1/tenants/current/widget-installations", headers=_auth(token)
-        )
+        await client.get("/api/v1/tenants/current/widget-installations", headers=_auth(token))
     ).json()
     assert len(rows) == 2
     hotel = next(row for row in rows if row["origin"] == "https://hotel.example")

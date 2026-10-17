@@ -10,6 +10,7 @@ import {
   type ChunkJson,
   type InviteJson,
   type PropertyJson,
+  type ReconstructionJobJson,
   type RoomJson,
 } from "@/lib/api";
 import { clearSession, readSession, writeSession } from "@/lib/session";
@@ -443,6 +444,28 @@ export async function uploadRoomImageAction(
   revalidatePath(`/dashboard/properties/${propertyId}/capture`);
   revalidatePath(`/dashboard/properties/${propertyId}`);
   return { message: "Photo added to the property capture set." };
+}
+
+export async function startReconstructionAction(
+  propertyId: string,
+  _: ActionState,
+  _form: FormData,
+): Promise<ActionState> {
+  const session = await readSession();
+  if (!session) return { error: "not authenticated" };
+
+  try {
+    await apiFetch<ReconstructionJobJson>(`/properties/${propertyId}/reconstructions`, {
+      method: "POST",
+      token: session.token,
+    });
+  } catch (error) {
+    return {
+      error: error instanceof ApiError ? error.message : "could not start reconstruction",
+    };
+  }
+  revalidatePath(`/dashboard/properties/${propertyId}/capture`);
+  return { message: "Private 3D preview job queued." };
 }
 
 /* ─── Documents ──────────────────────────────────────────────────────────── */

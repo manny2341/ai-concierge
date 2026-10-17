@@ -165,6 +165,31 @@ export type DocumentJson = {
   updated_at: string;
 };
 
+export type ReconstructionJobJson = {
+  id: string;
+  tenant_id: string;
+  property_id: string;
+  requested_by: string | null;
+  status:
+    | "queued"
+    | "validating"
+    | "awaiting_provider"
+    | "submitted"
+    | "processing"
+    | "ready"
+    | "failed";
+  provider: string;
+  provider_job_id: string | null;
+  source_image_count: number;
+  source_manifest: Record<string, unknown>;
+  asset_url: string | null;
+  preview_poster_url: string | null;
+  error: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
 export type ChunkJson = {
   chunk_id: string;
   document_id: string;

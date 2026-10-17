@@ -9,7 +9,7 @@ from app.db.models.conversation import (
     ViewingRequest,
 )
 from app.db.models.document import Document, DocumentChunk
-from app.db.models.property import Facility, Property, Room, RoomFacility
+from app.db.models.property import Facility, Property, ReconstructionJob, Room, RoomFacility
 from app.db.models.tenant import Invite, Tenant, TenantScoringConfig, User, UserTenant
 
 __all__ = [
@@ -23,6 +23,7 @@ __all__ = [
     "Message",
     "Property",
     "Recommendation",
+    "ReconstructionJob",
     "Room",
     "RoomFacility",
     "Tenant",

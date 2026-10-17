@@ -28,6 +28,7 @@ celery_app = Celery(
     backend=str(_settings.redis_url),
     include=[
         "app.tasks.embed_document",
+        "app.tasks.process_reconstruction",
         "app.tasks.purge_retention",
         # "app.tasks.summarise_conversation",  # Phase 7
     ],
