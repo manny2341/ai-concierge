@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ExplainabilitySection } from "@/components/marketing/ExplainabilitySection";
 import { PropertyExperienceCard } from "@/components/marketing/PropertyExperienceCard";
+import { SearchHero } from "@/components/marketing/SearchHero";
 
 async function fetchBackendHealth(): Promise<{ status: string } | null> {
   const backend = process.env.BACKEND_URL ?? "http://localhost:8000";
@@ -69,10 +70,10 @@ export default async function HomePage() {
   const isHealthy = health?.status === "ok";
 
   return (
-    <main className="overflow-hidden bg-[#e9e1cf] text-[#11110f]">
-      <div className="stone-surface min-h-screen px-3 py-3 sm:px-5 sm:py-5">
-        <div className="mx-auto max-w-[1500px] border border-black/15 bg-[#f3eedf]">
-          <header className="motion-enter grid grid-cols-2 items-start gap-6 border-b border-black/15 px-5 py-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:px-10">
+    <main className="overflow-hidden bg-[#d8d4cb] text-[#101512]">
+      <div className="marketing-stone min-h-screen px-3 py-3 sm:px-5 sm:py-5">
+        <div className="mx-auto max-w-[1500px] border border-[#102a22]/20 bg-[#102a22]">
+          <header className="motion-enter grid grid-cols-2 items-start gap-6 border-b border-white/15 px-5 py-5 text-[#f6f1e7] sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:px-10">
             <Link
               href="/"
               aria-label="AI Concierge home"
@@ -85,139 +86,44 @@ export default async function HomePage() {
                 height={724}
                 priority
                 sizes="(min-width: 640px) 176px, 160px"
-                className="absolute left-0 top-1/2 h-auto w-full -translate-y-1/2"
+                className="absolute left-0 top-1/2 h-auto w-full -translate-y-1/2 brightness-0 invert"
               />
             </Link>
             <nav className="hidden items-center gap-8 text-xs uppercase tracking-[0.14em] lg:flex">
-              <a href="#experience" className="transition-opacity hover:opacity-50">
+              <a href="#experience" className="transition-colors hover:text-[#d6b27d]">
                 Experience
               </a>
-              <a href="#how-it-works" className="transition-opacity hover:opacity-50">
+              <a href="#how-it-works" className="transition-colors hover:text-[#d6b27d]">
                 How it works
               </a>
-              <a href="#explainability" className="transition-opacity hover:opacity-50">
+              <a href="#explainability" className="transition-colors hover:text-[#d6b27d]">
                 Transparency
               </a>
-              <a href="#pricing" className="transition-opacity hover:opacity-50">
+              <a href="#pricing" className="transition-colors hover:text-[#d6b27d]">
                 Pricing
               </a>
             </nav>
             <div className="flex items-center justify-end gap-3">
               <Link
                 href="/login"
-                className="hidden px-2 py-3 text-xs uppercase tracking-[0.14em] transition-opacity hover:opacity-50 sm:inline-flex"
+                className="hidden px-2 py-3 text-xs uppercase tracking-[0.14em] transition-colors hover:text-[#d6b27d] sm:inline-flex"
               >
                 Log in
               </Link>
               <Link
                 href="/signup"
-                className="inline-flex min-h-11 items-center bg-black px-4 text-xs uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#3f4934]"
+                className="inline-flex min-h-11 items-center bg-[#b48a57] px-4 text-xs uppercase tracking-[0.14em] text-[#071c16] transition-colors hover:bg-[#d6b27d]"
               >
                 Start free
               </Link>
             </div>
           </header>
 
-          <section className="relative isolate min-h-[840px] overflow-hidden">
-            <Image
-              src="/concierge-lounge.webp"
-              alt="A warm contemporary property lounge"
-              fill
-              priority
-              sizes="100vw"
-              className="motion-image-drift -z-20 object-cover object-[62%_center]"
-            />
-            <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(243,238,223,0.98)_0%,rgba(243,238,223,0.95)_32%,rgba(243,238,223,0.42)_58%,rgba(18,15,12,0.18)_100%)]" />
-            <div className="absolute inset-x-0 bottom-0 -z-10 h-64 bg-gradient-to-t from-[#1d1915]/90 to-transparent" />
-
-            <div className="grid min-h-[840px] lg:grid-cols-[0.78fr_1.22fr]">
-              <div className="relative z-10 flex flex-col justify-between p-5 sm:p-8 lg:p-10">
-                <div className="motion-enter motion-enter-delay-1 flex items-center gap-3 text-[10px] uppercase tracking-[0.18em]">
-                  <span
-                    className={`h-2 w-2 rounded-full ${isHealthy ? "motion-status bg-[#69795b]" : "bg-black/30"}`}
-                  />
-                  <span>{isHealthy ? "Platform online" : "AI property concierge"}</span>
-                </div>
-
-                <div className="py-16 lg:py-20">
-                  <p className="motion-enter motion-enter-delay-1 mb-7 text-xs uppercase tracking-[0.2em] text-black/55">
-                    [ AI property assistant ]
-                  </p>
-                  <h1 className="max-w-[740px] text-[clamp(4.4rem,8.5vw,9rem)] leading-[0.78] tracking-[-0.075em]">
-                    <span className="motion-enter motion-enter-delay-1 block text-[0.55em] font-medium uppercase tracking-[-0.055em]">
-                      The right
-                    </span>
-                    <span className="motion-enter motion-enter-delay-2 block font-serif font-normal italic tracking-[-0.055em]">
-                      room,
-                    </span>
-                    <span className="motion-enter motion-enter-delay-3 block font-medium uppercase">
-                      found faster.
-                    </span>
-                  </h1>
-                  <p className="motion-enter motion-enter-delay-3 mt-9 max-w-md text-base leading-7 text-black/65 sm:text-lg">
-                    Give every guest a room-aware concierge that can explain the fit, show the real
-                    space, and move a confident decision towards a viewing.
-                  </p>
-                  <div className="motion-enter motion-enter-delay-3 mt-9 flex flex-wrap gap-3">
-                    <Link
-                      href="/signup"
-                      className="inline-flex min-h-12 items-center rounded-full bg-[#2a211c] px-7 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#6f5444]"
-                    >
-                      Start free trial
-                    </Link>
-                    <Link
-                      href="/c/steady-manor"
-                      className="inline-flex min-h-12 items-center rounded-full border border-black/35 bg-[#f3eedf]/35 px-7 text-xs uppercase tracking-[0.15em] backdrop-blur transition-colors hover:bg-black hover:text-white"
-                    >
-                      Try the live demo
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="motion-enter motion-enter-delay-3 grid grid-cols-3 gap-4 border-t border-black/15 pt-5 text-[10px] uppercase leading-4 tracking-[0.12em] text-black/55">
-                  <span>Exact room media</span>
-                  <span>Explainable matches</span>
-                  <span>Viewing handoff</span>
-                </div>
-              </div>
-
-              <div className="relative z-10 flex items-center p-4 pb-40 sm:p-8 sm:pb-40 lg:p-10 lg:pb-40">
-                <PropertyExperienceCard />
-              </div>
-            </div>
-
-            <div className="absolute bottom-0 left-0 right-0 z-20 grid grid-cols-[0.42fr_1fr] text-[#f7f3e8] sm:grid-cols-[0.9fr_0.55fr_1fr]">
-              <div className="hidden rounded-tr-[3rem] bg-[#9c7964]/95 px-8 py-7 backdrop-blur sm:block">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-white/60">
-                  [ Property truth ]
-                </p>
-                <p className="mt-2 max-w-xs text-xl leading-tight">
-                  Real property data. Real room context.
-                </p>
-              </div>
-              <div className="border-t border-white/20 bg-black/35 px-3 py-5 text-center backdrop-blur sm:border-l sm:px-8 sm:py-7">
-                <p className="font-serif text-4xl italic">24/7</p>
-                <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-white/55">
-                  Guest response
-                </p>
-              </div>
-              <div className="border-l border-t border-white/20 bg-black/35 px-4 py-5 backdrop-blur sm:px-8 sm:py-7">
-                <p className="text-lg uppercase leading-tight tracking-[-0.02em] sm:text-2xl">
-                  Combine human hospitality with instant property knowledge.
-                </p>
-                <a
-                  href="#experience"
-                  className="mt-4 inline-flex text-[10px] uppercase tracking-[0.16em] underline underline-offset-4"
-                >
-                  See how it works
-                </a>
-              </div>
-            </div>
-          </section>
+          <SearchHero isHealthy={isHealthy} />
         </div>
       </div>
 
-      <section id="experience" className="border-y border-black/15 bg-[#151512] text-[#f3eedf]">
+      <section id="experience" className="border-y border-black/15 bg-[#071c16] text-[#f6f1e7]">
         <div className="motion-reveal mx-auto grid max-w-[1500px] lg:grid-cols-[0.7fr_1.3fr]">
           <div className="flex min-h-[430px] flex-col justify-between border-b border-white/15 p-6 sm:p-10 lg:border-b-0 lg:border-r">
             <p className="text-xs uppercase tracking-[0.2em] text-white/50">[ The experience ]</p>
@@ -250,9 +156,25 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section id="room-tour" className="marketing-stone px-3 py-16 sm:px-5 sm:py-24">
+        <div className="mx-auto max-w-[1500px]">
+          <div className="mb-10 grid items-end gap-6 lg:grid-cols-[1fr_0.65fr]">
+            <h2 className="max-w-4xl text-5xl font-medium leading-[0.95] tracking-[-0.055em] sm:text-7xl">
+              See the real space before you arrange the viewing.
+            </h2>
+            <p className="max-w-lg text-sm leading-6 text-black/60 lg:justify-self-end">
+              Exact room photos remain separate from shared property images. Guests can compare
+              perspectives, understand the match, and then ask the property team to confirm what
+              matters.
+            </p>
+          </div>
+          <PropertyExperienceCard />
+        </div>
+      </section>
+
       <ExplainabilitySection />
 
-      <section id="how-it-works" className="stone-surface px-3 py-16 sm:px-5 sm:py-24">
+      <section id="how-it-works" className="marketing-stone px-3 py-16 sm:px-5 sm:py-24">
         <div className="motion-reveal mx-auto max-w-[1500px]">
           <div className="mb-10 grid items-end gap-6 sm:grid-cols-2">
             <div>
@@ -268,7 +190,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid border border-black/15 bg-[#f3eedf] lg:grid-cols-[1.35fr_0.65fr]">
+          <div className="grid border border-[#102a22]/15 bg-[#f6f1e7] lg:grid-cols-[1.35fr_0.65fr]">
             <div className="relative min-h-[560px] overflow-hidden border-b border-black/15 lg:border-b-0 lg:border-r">
               <Image
                 src="/concierge-lounge.webp"
@@ -291,7 +213,7 @@ export default async function HomePage() {
               <div>
                 <div className="flex items-center justify-between border-b border-black/15 pb-4 text-[10px] uppercase tracking-[0.16em]">
                   <span>Conversation 0842</span>
-                  <span className="text-[#5d704d]">Qualified</span>
+                  <span className="text-[#1e4a3c]">Qualified</span>
                 </div>
                 <div className="space-y-7 py-8">
                   <Detail label="Guest needs" value="Quiet studio · September · £1,100 pcm" />
@@ -307,7 +229,7 @@ export default async function HomePage() {
                 </p>
                 <Link
                   href="/signup"
-                  className="motion-arrow mt-6 inline-flex min-h-11 items-center justify-between gap-8 border border-black px-5 text-xs uppercase tracking-[0.14em] transition-colors hover:bg-black hover:text-white"
+                  className="motion-arrow mt-6 inline-flex min-h-11 items-center justify-between gap-8 border border-[#1e4a3c] bg-[#1e4a3c] px-5 text-xs uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#102a22]"
                 >
                   Build your workspace
                   <span data-motion-arrow aria-hidden>
@@ -322,7 +244,7 @@ export default async function HomePage() {
 
       <section
         id="pricing"
-        className="border-t border-black/15 bg-[#f3eedf] px-5 py-16 sm:px-8 sm:py-24"
+        className="border-t border-[#102a22]/15 bg-[#f6f1e7] px-5 py-16 sm:px-8 sm:py-24"
       >
         <div className="motion-reveal mx-auto max-w-[1500px]">
           <div className="grid gap-8 border-b border-black/15 pb-10 sm:grid-cols-2 sm:items-end">
@@ -345,11 +267,11 @@ export default async function HomePage() {
               <article
                 key={plan.name}
                 className={`motion-card relative flex min-h-[500px] flex-col justify-between border-b border-black/15 p-6 sm:p-10 lg:border-b-0 lg:border-r lg:last:border-r-0 ${
-                  plan.featured ? "bg-[#ded4b9]" : "bg-[#f3eedf]"
+                  plan.featured ? "bg-[#cbd5cb]" : "bg-[#f6f1e7]"
                 }`}
               >
                 {plan.featured ? (
-                  <span className="absolute right-6 top-6 bg-black px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white sm:right-10 sm:top-10">
+                  <span className="absolute right-6 top-6 bg-[#1e4a3c] px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white sm:right-10 sm:top-10">
                     Portfolio plan
                   </span>
                 ) : null}
@@ -378,7 +300,7 @@ export default async function HomePage() {
                   </ul>
                   <Link
                     href="/signup"
-                    className="motion-arrow inline-flex min-h-12 w-full items-center justify-between bg-black px-5 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#3f4934]"
+                    className="motion-arrow inline-flex min-h-12 w-full items-center justify-between bg-[#1e4a3c] px-5 text-xs uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#102a22]"
                   >
                     Start free trial
                     <span data-motion-arrow aria-hidden>
@@ -392,7 +314,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <footer className="bg-black px-5 py-8 text-[#f3eedf] sm:px-8">
+      <footer className="bg-[#071c16] px-5 py-8 text-[#f6f1e7] sm:px-8">
         <div className="mx-auto grid max-w-[1500px] gap-12 sm:grid-cols-2 sm:items-end">
           <div>
             <p className="font-serif text-4xl">AI Concierge</p>

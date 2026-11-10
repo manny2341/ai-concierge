@@ -56,6 +56,14 @@
       linear-gradient(118deg, rgb(255 255 255 / 15%), transparent 42%);
   }
 
+  .marketing-stone {
+    background-color: #d8d4cb;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgb(255 255 255 / 38%), transparent 28%),
+      radial-gradient(circle at 82% 68%, rgb(30 74 60 / 10%), transparent 32%),
+      linear-gradient(118deg, rgb(255 255 255 / 18%), transparent 45%);
+  }
+
   .motion-enter {
     animation: rise-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }

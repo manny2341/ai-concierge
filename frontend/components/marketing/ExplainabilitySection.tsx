@@ -27,7 +27,7 @@ export function ExplainabilitySection() {
   return (
     <section
       id="explainability"
-      className="border-t border-black/15 bg-[#d8cfb9] px-3 py-16 sm:px-5 sm:py-24"
+      className="border-t border-[#102a22]/15 bg-[#cbd5cb] px-3 py-16 sm:px-5 sm:py-24"
     >
       <div className="motion-reveal mx-auto max-w-[1500px]">
         <div className="grid gap-8 border-b border-black/15 pb-10 lg:grid-cols-[1fr_0.72fr] lg:items-end">
@@ -45,7 +45,7 @@ export function ExplainabilitySection() {
           </p>
         </div>
 
-        <div className="grid border-x border-b border-black/15 bg-[#f3eedf] xl:grid-cols-[0.82fr_1.18fr]">
+        <div className="grid border-x border-b border-[#102a22]/15 bg-[#f6f1e7] xl:grid-cols-[0.82fr_1.18fr]">
           <div className="grid sm:grid-cols-3 xl:grid-cols-1">
             {principles.map((principle) => (
               <article
@@ -63,17 +63,17 @@ export function ExplainabilitySection() {
             ))}
           </div>
 
-          <div className="bg-[#171714] p-4 text-[#f3eedf] sm:p-8 lg:p-10">
+          <div className="bg-[#071c16] p-4 text-[#f6f1e7] sm:p-8 lg:p-10">
             <div className="flex items-center justify-between border-b border-white/15 pb-4 text-[10px] uppercase tracking-[0.16em] text-white/50">
               <span>Guest explanation</span>
-              <span className="flex items-center gap-2 text-[#aebc9f]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#93a582]" />
+              <span className="flex items-center gap-2 text-[#c9d8ca]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#b48a57]" />
                 Grounded
               </span>
             </div>
 
             <div className="grid gap-4 py-6 lg:grid-cols-[0.9fr_1.1fr]">
-              <div className="rounded-[1.5rem] rounded-tl-sm bg-[#2b2b26] p-5">
+              <div className="rounded-[1.5rem] rounded-tl-sm bg-[#15382e] p-5">
                 <p className="text-sm leading-6 text-white/90">
                   Quiet hours run from 10 PM to 7 AM. Service animals are welcome, even though pets
                   are not normally permitted.
@@ -93,7 +93,7 @@ export function ExplainabilitySection() {
                 </div>
               </div>
 
-              <div className="rounded-[1.5rem] bg-[#f3eedf] p-5 text-[#11110f]">
+              <div className="rounded-[1.5rem] bg-[#f6f1e7] p-5 text-[#101512]">
                 <div className="flex items-start justify-between gap-4 border-b border-black/10 pb-4">
                   <div>
                     <p className="text-[9px] uppercase tracking-[0.16em] text-black/45">
@@ -101,7 +101,7 @@ export function ExplainabilitySection() {
                     </p>
                     <p className="mt-1 text-xl font-medium">Why this match</p>
                   </div>
-                  <span className="rounded-full bg-[#d9e1cf] px-3 py-2 text-xs font-semibold text-[#34402e]">
+                  <span className="rounded-full bg-[#d6e2d7] px-3 py-2 text-xs font-semibold text-[#1e4a3c]">
                     92% fit
                   </span>
                 </div>
@@ -118,7 +118,7 @@ export function ExplainabilitySection() {
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-black/10">
                         <div
-                          className="h-full rounded-full bg-[#2d3427]"
+                          className="h-full rounded-full bg-[#1e4a3c]"
                           style={{ width: `${factor.value}%` }}
                         />
                       </div>

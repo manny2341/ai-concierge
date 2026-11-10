@@ -34,18 +34,12 @@ const views = [
   },
 ] as const;
 
-const guestPrompts = [
-  "Find a quiet studio",
-  "Show rooms under £1,100",
-  "I need an accessible room",
-] as const;
-
 export function PropertyExperienceCard() {
   const [activeView, setActiveView] = useState<(typeof views)[number]["id"]>("photo");
   const active = views.find((view) => view.id === activeView) ?? views[0];
 
   return (
-    <div className="motion-enter motion-enter-delay-2 overflow-hidden rounded-[2.25rem] border border-white/70 bg-[#f8f5ed]/95 p-4 shadow-[0_35px_90px_rgba(33,25,18,0.24)] backdrop-blur sm:p-5 lg:rounded-[3rem] lg:p-6">
+    <div className="motion-enter motion-enter-delay-2 overflow-hidden rounded-[2.25rem] border border-white/70 bg-[#f6f1e7]/95 p-4 shadow-[0_35px_90px_rgba(16,42,34,0.2)] backdrop-blur sm:p-5 lg:rounded-[3rem] lg:p-6">
       <div
         className="flex flex-wrap items-center gap-2"
         role="group"
@@ -61,8 +55,8 @@ export function PropertyExperienceCard() {
               onClick={() => setActiveView(view.id)}
               className={`min-h-10 rounded-full border px-4 text-[10px] font-medium uppercase tracking-[0.13em] transition-colors sm:text-xs ${
                 selected
-                  ? "border-[#2a211c] bg-[#2a211c] text-white"
-                  : "border-black/20 bg-white/45 text-black/65 hover:border-black/50 hover:text-black"
+                  ? "border-[#1e4a3c] bg-[#1e4a3c] text-white"
+                  : "border-[#102a22]/20 bg-white/45 text-[#102a22]/65 hover:border-[#1e4a3c] hover:text-[#102a22]"
               }`}
             >
               {view.label}
@@ -81,28 +75,11 @@ export function PropertyExperienceCard() {
               {active.title}
             </h2>
             <p className="mt-5 max-w-sm text-sm leading-6 text-black/55">{active.description}</p>
-
-            <div className="mt-7 border-t border-black/10 pt-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-black/40">
-                Try a guest request
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {guestPrompts.map((prompt) => (
-                  <Link
-                    key={prompt}
-                    href={`/c/steady-manor?prompt=${encodeURIComponent(prompt)}`}
-                    className="rounded-full border border-black/15 bg-white/50 px-3 py-1.5 text-[10px] font-medium text-black/65 transition-colors hover:border-[#74806d] hover:bg-white hover:text-black"
-                  >
-                    {prompt} ↗
-                  </Link>
-                ))}
-              </div>
-            </div>
           </div>
 
           <Link
             href="/c/steady-manor/rooms"
-            className="motion-arrow mt-8 inline-flex min-h-12 w-fit items-center gap-8 rounded-full bg-[#2a211c] px-5 text-[10px] uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#6f5444]"
+            className="motion-arrow mt-8 inline-flex min-h-12 w-fit items-center gap-8 rounded-full bg-[#1e4a3c] px-5 text-[10px] uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#102a22]"
           >
             Explore guest rooms
             <span data-motion-arrow aria-hidden>
@@ -131,8 +108,8 @@ export function PropertyExperienceCard() {
             {active.status}
           </div>
 
-          <div className="absolute right-[18%] top-[24%] h-4 w-4 rounded-full border-[5px] border-white bg-[#a47d66] shadow-[0_0_0_8px_rgba(255,255,255,0.22)]" />
-          <div className="absolute bottom-[31%] left-[22%] h-4 w-4 rounded-full border-[5px] border-white bg-[#a47d66] shadow-[0_0_0_8px_rgba(255,255,255,0.22)]" />
+          <div className="absolute right-[18%] top-[24%] h-4 w-4 rounded-full border-[5px] border-white bg-[#b48a57] shadow-[0_0_0_8px_rgba(255,255,255,0.22)]" />
+          <div className="absolute bottom-[31%] left-[22%] h-4 w-4 rounded-full border-[5px] border-white bg-[#b48a57] shadow-[0_0_0_8px_rgba(255,255,255,0.22)]" />
 
           <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-4 rounded-2xl border border-white/30 bg-black/35 p-4 text-white backdrop-blur-md">
             <div>
