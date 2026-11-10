@@ -11,7 +11,7 @@ export default async function PublicChatPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ embed?: string; room?: string }>;
+  searchParams: Promise<{ embed?: string; room?: string; prompt?: string }>;
 }) {
   const { slug } = await params;
   // Inside the widget's iframe the panel already frames the conversation, so
@@ -19,6 +19,7 @@ export default async function PublicChatPage({
   const query = await searchParams;
   const embedded = query.embed === "1";
   const initialRoomName = query.room?.trim().slice(0, 128) || undefined;
+  const initialPrompt = query.prompt?.trim().slice(0, 240) || undefined;
 
   let session: ChatSessionJson;
   try {
@@ -60,6 +61,7 @@ export default async function PublicChatPage({
             tenantName={session.tenant_name}
             tenantSlug={slug}
             initialRoomName={initialRoomName}
+            initialPrompt={initialPrompt}
           />
         </div>
       </main>
@@ -77,6 +79,7 @@ export default async function PublicChatPage({
           tenantName={session.tenant_name}
           tenantSlug={slug}
           initialRoomName={initialRoomName}
+          initialPrompt={initialPrompt}
         />
 
         <p className="mt-4 text-center text-xs text-muted-foreground">

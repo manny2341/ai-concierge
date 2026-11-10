@@ -34,6 +34,12 @@ const views = [
   },
 ] as const;
 
+const guestPrompts = [
+  "Find a quiet studio",
+  "Show rooms under £1,100",
+  "I need an accessible room",
+] as const;
+
 export function PropertyExperienceCard() {
   const [activeView, setActiveView] = useState<(typeof views)[number]["id"]>("photo");
   const active = views.find((view) => view.id === activeView) ?? views[0];
@@ -75,6 +81,23 @@ export function PropertyExperienceCard() {
               {active.title}
             </h2>
             <p className="mt-5 max-w-sm text-sm leading-6 text-black/55">{active.description}</p>
+
+            <div className="mt-7 border-t border-black/10 pt-4">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-black/40">
+                Try a guest request
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {guestPrompts.map((prompt) => (
+                  <Link
+                    key={prompt}
+                    href={`/c/steady-manor?prompt=${encodeURIComponent(prompt)}`}
+                    className="rounded-full border border-black/15 bg-white/50 px-3 py-1.5 text-[10px] font-medium text-black/65 transition-colors hover:border-[#74806d] hover:bg-white hover:text-black"
+                  >
+                    {prompt} ↗
+                  </Link>
+                ))}
+              </div>
+            </div>
           </div>
 
           <Link

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, ChevronDown, FileText, SendHorizontal, Sparkles } from "lucide-react";
 import { HumanHandoffModal } from "@/components/chat/HumanHandoffModal";
 import type { AnswerSourceJson, RecommendationJson } from "@/lib/api";
 import { RoomCard } from "@/components/chat/RoomCard";
@@ -20,18 +21,27 @@ type Message =
 
 const OPENERS = ["Hi there — I can help you find a room. What are you looking for?"];
 
+const STARTER_PROMPTS = [
+  "Find a quiet studio",
+  "Show rooms under £1,100",
+  "I need an accessible room",
+  "Compare the best options",
+] as const;
+
 export function ChatWindow({
   sessionId,
   sessionToken,
   tenantName,
   tenantSlug,
   initialRoomName,
+  initialPrompt,
 }: {
   sessionId: string;
   sessionToken: string;
   tenantName: string;
   tenantSlug: string;
   initialRoomName?: string;
+  initialPrompt?: string;
 }) {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -44,7 +54,7 @@ export function ChatWindow({
   ]);
   const [prefs, setPrefs] = useState<Preferences>({});
   const [input, setInput] = useState(
-    initialRoomName ? `Tell me more about ${initialRoomName}` : "",
+    initialPrompt ?? (initialRoomName ? `Tell me more about ${initialRoomName}` : ""),
   );
   const [busy, setBusy] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(false);
@@ -82,7 +92,12 @@ export function ChatWindow({
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId
-            ? { ...m, content: "Sorry — something went wrong.", streaming: false }
+            ? {
+                ...m,
+                content:
+                  "I couldn't reach the property service just now. Please try again, or ask the property team for help.",
+                streaming: false,
+              }
             : m,
         ),
       );
@@ -148,16 +163,17 @@ export function ChatWindow({
 
   return (
     <div className="motion-enter motion-enter-delay-1 flex flex-1 flex-col gap-3">
-      <div className="flex-1 space-y-3 rounded-lg border border-border bg-background p-4 shadow-sm">
+      <div className="flex-1 space-y-3 rounded-[1.75rem] border border-black/10 bg-[#fffdf8] p-3 shadow-[0_24px_70px_rgba(43,36,31,0.08)] sm:p-5">
         <div ref={scrollRef} className="h-[420px] overflow-y-auto pr-2 md:h-[500px]">
           {messages.map((m) => {
             if (m.role === "recommendations") {
               return (
                 <div key={m.id} className="motion-enter mb-4">
-                  <div className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">
-                    Suggested rooms
+                  <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-black/45">
+                    <Sparkles className="h-3.5 w-3.5 text-[#b77732]" aria-hidden="true" />
+                    Suggested rooms, ranked for you
                   </div>
-                  <div className="grid gap-3 md:grid-cols-3">
+                  <div className="grid gap-4 md:grid-cols-2">
                     {m.rooms.map((rec) => (
                       <RoomCard
                         key={rec.room_id}
@@ -183,8 +199,8 @@ export function ChatWindow({
                 <div
                   className={
                     m.role === "user"
-                      ? "max-w-[85%] rounded-2xl rounded-tr-sm bg-primary px-4 py-2 text-sm text-primary-foreground"
-                      : "max-w-[85%] rounded-2xl rounded-tl-sm bg-secondary px-4 py-2 text-sm text-foreground"
+                      ? "max-w-[88%] rounded-2xl rounded-tr-sm bg-[#2b241f] px-4 py-3 text-sm leading-6 text-white"
+                      : "max-w-[92%] rounded-2xl rounded-tl-sm border border-black/5 bg-[#f3eedf] px-4 py-3 text-sm leading-6 text-[#2b241f]"
                   }
                 >
                   {m.content}
@@ -192,25 +208,37 @@ export function ChatWindow({
                     <span className="ml-1 inline-block h-3 w-1 animate-pulse bg-current align-middle" />
                   )}
                   {m.role === "assistant" && m.sources && m.sources.length > 0 ? (
-                    <div
-                      className="mt-3 border-t border-black/10 pt-2"
+                    <details
+                      className="group mt-3 border-t border-black/10 pt-2"
                       aria-label="Property sources used for this answer"
                     >
-                      <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                        Property sources used
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-black/50 [&::-webkit-details-marker]:hidden">
+                        <span className="inline-flex items-center gap-1.5">
+                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                          {m.sources.length} property{" "}
+                          {m.sources.length === 1 ? "source" : "sources"}
+                        </span>
+                        <ChevronDown
+                          className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <div className="mt-2 space-y-1.5">
                         {m.sources.map((source) => (
-                          <span
+                          <div
                             key={source.document_id}
-                            className="rounded-full border border-black/15 bg-background/60 px-2 py-1 text-[10px] leading-none text-muted-foreground"
-                            title={`Sections ${source.sections.join(", ")}`}
+                            className="flex items-start justify-between gap-3 rounded-lg border border-black/10 bg-white/60 px-3 py-2 text-[11px] normal-case tracking-normal"
                           >
-                            {source.title}
-                          </span>
+                            <span className="font-medium text-[#2b241f]">{source.title}</span>
+                            <span className="shrink-0 text-black/45">
+                              {source.sections.length > 0
+                                ? `Sections ${source.sections.join(", ")}`
+                                : "Property file"}
+                            </span>
+                          </div>
                         ))}
                       </div>
-                    </div>
+                    </details>
                   ) : null}
                 </div>
               </div>
@@ -218,26 +246,61 @@ export function ChatWindow({
           })}
         </div>
 
+        {messages.length === 1 ? (
+          <div className="rounded-2xl border border-black/10 bg-[#f8f4ea] p-3 sm:p-4">
+            <p className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45">
+              <Sparkles className="h-3.5 w-3.5 text-[#b77732]" aria-hidden="true" />
+              Try a guest request
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(initialRoomName
+                ? [
+                    `What facilities does ${initialRoomName} have?`,
+                    `Why might ${initialRoomName} suit me?`,
+                    `How much is ${initialRoomName}?`,
+                    `Can I request a viewing?`,
+                  ]
+                : STARTER_PROMPTS
+              ).map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => send(prompt)}
+                  disabled={busy}
+                  className="group flex min-h-11 items-center justify-between gap-3 rounded-xl border border-black/10 bg-[#fffdf8] px-3 py-2 text-left text-xs font-medium text-[#2b241f] transition-colors hover:border-[#74806d] hover:bg-white disabled:opacity-50"
+                >
+                  <span>{prompt}</span>
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 shrink-0 text-black/35 transition-colors group-hover:text-[#74806d]"
+                    aria-hidden="true"
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
             send(input);
           }}
-          className="flex gap-2 border-t border-border pt-3"
+          className="flex gap-2 border-t border-black/10 pt-3"
         >
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={busy ? "Waiting…" : `Ask ${tenantName} anything`}
             disabled={busy}
-            className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
+            className="min-h-11 flex-1 rounded-xl border border-black/15 bg-white px-3 py-2 text-sm outline-none focus:border-[#74806d] focus:ring-2 focus:ring-[#74806d]/20 disabled:opacity-50"
           />
           <button
             type="submit"
             disabled={busy || !input.trim()}
-            className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2b241f] px-4 text-sm font-medium text-white transition-colors hover:bg-[#4a3d35] disabled:opacity-50"
           >
-            Send
+            <span className="hidden sm:inline">Send</span>
+            <SendHorizontal className="h-4 w-4" aria-hidden="true" />
           </button>
         </form>
 
