@@ -1,18 +1,19 @@
 # Demo → Live: Go-Live Plan
 
-**Status updated 2026-10-14:** all 10 roadmap phases are code-complete and the app is
+**Status updated 2026-11-29:** all 10 roadmap phases are code-complete and the app is
 deployed to Vercel and Railway. Supabase auth, private Cloudflare R2 storage, Resend,
-and Sentry are configured. Anthropic/OpenAI still run on mock fallbacks, Stripe is not
-configured, and production provider smoke tests remain before a paying tenant should
-depend on the service.
+and Sentry are configured. The GitHub Actions evaluation passed 17/17 fixed cases
+using real Anthropic and OpenAI providers. This does not establish that the deployed
+app is configured with those providers. Stripe and production provider smoke tests
+remain before a paying tenant should depend on the service.
 
 `deployment.md` covers *provisioning* (how to create the Railway/Vercel/R2 resources).
 This covers *readiness* — what must change in the code and config before that provisioning
 is safe to point real users at.
 
-**Current critical path:** real LLM + embeddings → re-embed data → real-email viewing
-test → Stripe + plan enforcement → first authorised pilot → legal and operational
-sign-off. The guest human-handoff path, staff calendar export, and pilot metrics are built.
+**Current critical path:** configure real providers in the deployed app → re-embed
+existing data → real-email viewing test → Stripe + plan enforcement → first
+authorised pilot → legal and operational sign-off. The guest human-handoff path, staff calendar export, and pilot metrics are built.
 
 ---
 
@@ -279,7 +280,7 @@ and Drift work and carries little risk for an unauthenticated page. Restricting 
 tenant's declared domains would be a hardening follow-up, and needs a domain field per
 tenant first.
 
-### 3.2 AI eval harness · ✅ BUILT 2026-10-06 (numbers meaningless until keys exist)
+### 3.2 AI eval harness · ✅ BUILT 2026-10-06; real-provider run 2026-11-29
 
 **Correction to an earlier draft of this document:** the golden set was *not* missing.
 20 `(preference, expected_room)` tuples already live in `tests/test_recommendations.py`
@@ -307,18 +308,25 @@ What genuinely did not exist was a groundedness eval and a job to run it.
       ruler — a scorer bug would otherwise read as a quality regression, or worse as a
       false pass. One of them caught a flaw in my own case design.
 
-**Current result: 29% overall (groundedness 0/12, abstention 5/5).** That is the mock
-being measured, not a model: `MockLLM` replies from rules, so it never answers a factual
-question, and it passes abstention trivially because it declines by default. The runner
-detects the mock provider, says so, and does not fail the job on mock numbers — a green
-run today means "the harness works".
+**Real-provider result (29 November 2026): 17/17 overall, 100% on this fixed suite
+(groundedness 12/12, abstention 5/5), above the 90% gate.** The
+[GitHub Actions run](https://github.com/manny2341/ai-concierge/actions/runs/46248809724)
+used `anthropic:claude-sonnet-4-6` and `openai:text-embedding-3-small`; its
+[JSON report](https://github.com/manny2341/ai-concierge/actions/runs/46248809724/artifacts/15305193462)
+was uploaded. This is one run of 17 fixed questions with lexical scoring. It is
+evidence of performance on this suite, not a general 100% accuracy claim or a
+production smoke test.
 
-- [ ] **YOURS:** add `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` to the repo's Actions
-      secrets, then dispatch the workflow. Only then does the ≥90% gate mean anything.
+The earlier 29% result (groundedness 0/12, abstention 5/5) measured `MockLLM`
+and the fake embedder; it is retained here as the pre-key baseline.
+
+- [x] Added `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` as Actions secrets and dispatched
+      the workflow. The first attempt stopped because OpenAI had no credits; the
+      second attempt completed with real providers and uploaded the report.
 - [ ] **Known limitation:** the scorers are lexical, so they cannot distinguish a
-      well-grounded paraphrase from a lucky word match. An LLM-judge scorer belongs
-      beside them once a key exists; `scoring.py` is shaped so one drops in without
-      touching the runner.
+      well-grounded paraphrase from a lucky word match. An LLM-judge scorer could be added
+      beside them; `scoring.py` is shaped so one drops in without touching the
+      runner.
 
 ### 3.3 Human handoff, calendar workflow, and pilot evidence · ✅ DONE 2026-10-14
 
@@ -471,10 +479,11 @@ money, or legal decisions.
 
 ### Left for the owner (items 1–3 by request)
 
-1. **Enable and quality-test Anthropic/OpenAI.** Set both keys, apply an Anthropic
-   spend cap, re-embed existing documents, run the eval workflow, and complete a real
-   multi-turn guest conversation. Until then, production answer and retrieval quality
-   are unmeasured.
+1. **Verify Anthropic/OpenAI in the deployed app.** The CI eval passed 17/17 fixed
+   cases with real providers on 29 November 2026. Configure the deployed app
+   separately, apply an Anthropic spend cap, re-embed existing documents, and
+   complete a real multi-turn guest conversation. Production answer and retrieval
+   quality remain unmeasured until those checks are done.
 2. **Finish Stripe.** Configure the live products/prices and webhook secret, exercise
    checkout and the customer portal, and verify the selected plan actually enforces its
    intended limits before accepting payment.
