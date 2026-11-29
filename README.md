@@ -4,15 +4,19 @@ AI-powered concierge SaaS for hotels, student accommodations, estate agents, and
 
 **Status:** MVP feature-complete, tested, and deployed to Vercel and Railway.
 Hosted authentication, private R2 storage, email delivery, and Sentry monitoring
-are configured. Anthropic/OpenAI quality validation and Stripe checkout are still
-required before accepting paying customers.
+are configured. A real-provider CI evaluation passed on 29 November 2026; production
+provider checks and Stripe checkout remain before accepting paying customers.
 
 All ten roadmap phases are built — 170 backend tests and 28 frontend tests pass.
 Guests can request a human follow-up, staff get a durable priority inbox, confirmed
 viewings export to any calendar, and the dashboard provides a no-PII pilot report.
-The main gap to a live pilot is provider validation and commercial hardening:
-without Anthropic/OpenAI keys, the deployed app uses a deterministic mock LLM and
-a hash-based fake embedder, so retrieval and reply quality remain unmeasured.
+The [29 November 2026 AI evaluation](https://github.com/manny2341/ai-concierge/actions/runs/46248809724)
+used Claude Sonnet 4.6 and OpenAI text-embedding-3-small and passed 17/17 fixed
+cases (12 groundedness, 5 abstention; 90% gate). The [JSON report](https://github.com/manny2341/ai-concierge/actions/runs/46248809724/artifacts/15305193462)
+is attached to the run. This is one small, fixed test set with lexical scorers,
+not a general accuracy or production-readiness measure. GitHub Actions secrets
+do not configure the deployed app; its provider settings and end-to-end behaviour
+still need separate verification.
 
 See [`docs/go-live.md`](docs/go-live.md) for exactly what remains, what is
 already done, and which items need credentials only the owner can supply.
